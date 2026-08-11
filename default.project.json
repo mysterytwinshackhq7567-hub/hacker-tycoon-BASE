@@ -1,0 +1,23 @@
+{
+  "name": "HackerTycoon",
+  "tree": {
+    "$className": "DataModel",
+    "ReplicatedStorage": {
+      "HackerTycoon": {
+        "$path": "src/ReplicatedStorage/HackerTycoon"
+      }
+    },
+    "ServerScriptService": {
+      "HackerTycoon": {
+        "$path": "src/ServerScriptService/HackerTycoon"
+      }
+    },
+    "StarterPlayer": {
+      "$className": "StarterPlayer",
+      "StarterPlayerScripts": {
+        "$className": "StarterPlayerScripts",
+        "$path": "src/StarterPlayer/StarterPlayerScripts"
+      }
+    }
+  }
+}
