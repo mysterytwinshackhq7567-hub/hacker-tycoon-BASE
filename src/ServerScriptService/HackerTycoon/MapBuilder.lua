@@ -82,9 +82,9 @@ local function setupAtmosphere()
 	atmo.Haze = 2.5
 
 	local bloom = ensure(Lighting, "BloomEffect") :: BloomEffect
-	bloom.Intensity = 0.9
-	bloom.Size = 24
-	bloom.Threshold = 0.85
+	bloom.Intensity = 0.35
+	bloom.Size = 14
+	bloom.Threshold = 1.2
 
 	local sky = ensure(Lighting, "Sky") :: Sky
 	sky.CelestialBodiesShown = false
