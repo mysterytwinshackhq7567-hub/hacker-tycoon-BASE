@@ -35,15 +35,21 @@
         "$properties": {
           "Anchored": true,
           "Size": [
-            64,
-            1,
-            64
+            512,
+            2,
+            512
           ],
           "Position": [
             0,
-            -0.5,
+            -2,
             0
-          ]
+          ],
+          "Color": [
+            0.32,
+            0.44,
+            0.23
+          ],
+          "Material": "Grass"
         }
       },
       "SpawnLocation": {
@@ -53,7 +59,7 @@
           "Position": [
             0,
             0.5,
-            0
+            75
           ],
           "Size": [
             6,
@@ -62,6 +68,25 @@
           ],
           "Neutral": true
         }
+      }
+    },
+    "Lighting": {
+      "$className": "Lighting",
+      "$properties": {
+        "ClockTime": 14,
+        "Brightness": 2,
+        "Ambient": [
+          0.35,
+          0.32,
+          0.28
+        ],
+        "OutdoorAmbient": [
+          0.55,
+          0.55,
+          0.5
+        ],
+        "ExposureCompensation": 0,
+        "GlobalShadows": true
       }
     }
   }
