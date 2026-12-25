@@ -81,6 +81,10 @@ local function enter(p)
  r.AssemblyAngularVelocity=Vector3.zero
  a.inside=true publish(p)
 end
+local function invalidateOrders()
+ for _,entry in pairs(pending) do entry.done=true end
+ table.clear(pending)
+end
 local function cancelPreparation(a)
  if a.readyAt>0 then a.readyAt=0 a.stock+=1 end
 end
@@ -91,6 +95,7 @@ local function leave(p)
  c:PivotTo(a.returnTo)
  r.AssemblyLinearVelocity=Vector3.zero
  r.AssemblyAngularVelocity=Vector3.zero
+ invalidateOrders()
  cancelPreparation(a)
  a.lastTravel=os.clock()
  a.inside=false a.ale=false if a.item~="" then a.stock+=1 end a.item="" publish(p)
@@ -106,6 +111,7 @@ local function setup(p)
  local function resetVisit()
   local a=accounts[p]
   if not a then return end
+  if a.inside and ctx.owner==p.UserId then invalidateOrders() end
   cancelPreparation(a)
   a.lastTravel=os.clock()
   a.inside=false a.ale=false
@@ -117,7 +123,10 @@ local function setup(p)
  p:SetAttribute("TavernStandalone",standalone==true)
  publish(p)
 end
-Players.PlayerRemoving:Connect(function(p) initialized[p]=nil end)
+Players.PlayerRemoving:Connect(function(p)
+ if ctx.owner==p.UserId then invalidateOrders() end
+ initialized[p]=nil
+end)
 Players.PlayerAdded:Connect(setup)
 for _,p in ipairs(Players:GetPlayers()) do setup(p) end
 local remote=Instance.new("RemoteEvent")
