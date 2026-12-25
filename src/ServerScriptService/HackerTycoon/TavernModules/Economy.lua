@@ -3,6 +3,11 @@ function M.start(ctx)
 local part,root,origin,seats,rng,wood,stone,dark,iron,counter=ctx.part,ctx.root,ctx.origin,ctx.seats,ctx.rng,ctx.wood,ctx.stone,ctx.dark,ctx.iron,ctx.counter
 local account,publish,nearby,prompt,livingCharacter=ctx.account,ctx.publish,ctx.nearby,ctx.prompt,ctx.livingCharacter
 local accounts,jobs,pending,menu,occupied=ctx.accounts,ctx.jobs,ctx.pending,ctx.menu,ctx.occupied
+local function inventory(a)
+ local total=a.stock+(a.item~="" and 1 or 0)+(a.readyAt>0 and 1 or 0)
+ for _,ready in pairs(a.prepared) do if ready then total+=1 end end
+ return total
+end
 local function station(object,item,seconds)
  local price=0
  for _,recipe in ipairs(menu) do if recipe.name==item then price=recipe.price break end end
@@ -16,9 +21,16 @@ local function station(object,item,seconds)
    local duration=math.max(.75,seconds/(1+.12*math.max(0,a.level-1)))
    a.stock-=1 a.readyAt=os.clock()+duration a.notice="Preparing "..item
    local ticket=a.readyAt
-   task.delay(duration,function()
+   local character=p.Character
+   task.spawn(function()
+    while accounts[p]==a and a.readyAt==ticket and os.clock()<ticket do
+     if not a.inside or p.Character~=character or not nearby(p,object) then
+      a.stock+=1 a.readyAt=0 a.notice="Preparation cancelled; ingredient returned" publish(p) return
+     end
+     task.wait(.1)
+    end
     if accounts[p]~=a or a.readyAt~=ticket then return end
-    if a.inside and livingCharacter(p) and a.item=="" and nearby(p,object) then a.item=item a.ale=item=="Ale" a.notice=item.." ready"
+    if a.inside and livingCharacter(p) and a.item=="" and nearby(p,object) then a.item=item a.ale=item=="Ale" a.notice=item.." ready | "..(price*a.level+(ctx.furniture and 3 or 0)+(a.staff.Bard and 5 or 0)).." gold per order"
     else a.stock+=1 a.notice="Preparation cancelled; ingredient returned" end
     a.readyAt=0 publish(p)
    end)
@@ -37,9 +49,9 @@ local crate=part("Supply crate",Vector3.new(2,2,2),Vector3.new(12,1,-4),wood)
 prompt(crate,"Restock 12 (5 gold)","Supplies").Triggered:Connect(function(p)
  local a=account(p)
  if not a.inside or not livingCharacter(p) or not nearby(p,crate) then return end
- if a.gold>=5 and a.stock+(a.item~="" and 1 or 0)+(a.readyAt>0 and 1 or 0)<=48 then a.gold-=5 a.stock+=12 a.notice="Supplies replenished"
- elseif a.stock==0 and a.item=="" and a.readyAt==0 and a.gold+a.cash<5 then a.stock=3 a.notice="Emergency supplies"
- else a.notice="Need 5 gold and storage space" end
+ if a.gold>=5 and inventory(a)<=48 then a.gold-=5 a.stock+=12 a.notice="Supplies replenished"
+ elseif inventory(a)==0 and a.gold+a.cash<5 then a.stock=3 a.notice="Emergency supplies"
+ else a.notice=a.gold<5 and "Need 5 gold; collect cashbox earnings" or "Storage full (includes prepared food)" end
  publish(p)
 end)
 local box=part("Cashbox",Vector3.new(2,1,1.5),Vector3.new(4,3.8,-9),dark)
