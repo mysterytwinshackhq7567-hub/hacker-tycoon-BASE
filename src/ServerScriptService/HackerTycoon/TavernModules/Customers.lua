@@ -8,8 +8,8 @@ local function customer(index)
  occupied[index]=true
  local kind=rng:NextInteger(1,4)
  local personality=({"Traveler","Mercenary","Merchant","Pilgrim"})[kind]
- local speed=rng:NextNumber(4.5,6)
- local patience=rng:NextInteger(55,75)
+ local speed=rng:NextNumber(4.5,6)*({1,.95,1.05,.9})[kind]
+ local patience=rng:NextInteger(55,75)+({0,-5,0,5})[kind]
  local npc=part("Adventurer",Vector3.new(2,3,2),Vector3.new(0,2,16),({Color3.fromRGB(60,100,70),Color3.fromRGB(110,55,45),Color3.fromRGB(55,75,110),Color3.fromRGB(125,100,55)})[kind],Enum.Material.SmoothPlastic)
  npc.CanCollide=false
  local head=part("Adventurer head",Vector3.new(1.5,1.5,1.5),Vector3.new(0,4.25,16),Color3.fromRGB(211,165,120),Enum.Material.SmoothPlastic)
@@ -39,12 +39,13 @@ local function customer(index)
  end
  local function pose(position,rotation,phase,seated)
   npc.CFrame=CFrame.new(position)*rotation
-  head.CFrame=CFrame.new(position+Vector3.new(0,2.25,0))*rotation
+  local glance=seated and phase and math.sin(phase*.7)*({.13,.07,.18,.05})[kind] or 0
+  head.CFrame=CFrame.new(position+Vector3.new(0,2.25,0))*rotation*CFrame.Angles(0,glance,0)
   for j,d in ipairs(details) do
    local offset=d.offset
    local angle=0
-   if seated and j<=2 then offset=Vector3.new(offset.X,-.95,-.65) angle=-math.pi/2
-   elseif seated and j<=4 then angle=-.65
+   if seated and j<=2 then offset=Vector3.new(offset.X,-1.05,-.85) angle=-math.pi/2
+   elseif seated and j<=4 then angle=-.45+(phase and math.sin(phase+j)*.06 or 0)
    elseif phase and j<=4 then angle=math.sin(phase+(j%2)*math.pi)*.32 end
    d.part.CFrame=CFrame.new(position+rotation:VectorToWorldSpace(offset))*rotation*CFrame.Angles(angle,0,0)
   end
@@ -76,10 +77,12 @@ local function customer(index)
  -- Follow the central aisle, then approach the bench from its aisle-facing end.
  -- Patio guests stay outdoors; indoor guests pass through the central doorway.
  local aisle=Vector3.new(0,2,seat.Z)
- local approach=Vector3.new(seat.X*.68,2,seat.Z)
+ local approach=Vector3.new(seat.X-math.sign(seat.X)*3.5,2,seat.Z)
+ local sitPosition=origin+seat+Vector3.new(0,.65,.12)
  local facing=CFrame.lookAt(Vector3.zero,Vector3.new(0,0,-1))
- if not move(aisle) or not move(approach) or not move(seat) then cleanup() return end
- pose(origin+seat,facing,nil,true)
+ if not move(aisle) or not move(approach) then cleanup() return end
+ -- Final short transition onto the bench, rather than walking through its seat.
+ pose(sitPosition,facing,nil,true)
  local served=false
  local expired=false
  local deadline=os.clock()+patience
@@ -106,6 +109,7 @@ local function customer(index)
  while not served and os.clock()<deadline and alive() do
   local remaining=math.max(0,math.ceil(deadline-os.clock()))
   if not owner or not accounts[owner] or not accounts[owner].inside then break end
+  pose(sitPosition,facing,os.clock()+index,true)
   orderLabel.Text=personality.." | "..order.name.."\n"..remaining.."s remaining"
   orderLabel.TextColor3=remaining<=10 and Color3.fromRGB(255,125,100) or Color3.fromRGB(255,220,155)
   task.wait(.5)
@@ -118,7 +122,10 @@ local function customer(index)
   if expired then orderLabel.Text="Leaving hungry" else task.wait(1.25) end
  end
  q:Destroy()
- if alive() then pose(origin+seat,facing,nil,false) if move(approach) and move(aisle) then move(Vector3.new(0,2,16)) end end
+ if alive() then
+  pose(origin+approach,facing,nil,false)
+  if move(aisle) then move(Vector3.new(0,2,16)) end
+ end
  cleanup()
 end
 task.spawn(function()
