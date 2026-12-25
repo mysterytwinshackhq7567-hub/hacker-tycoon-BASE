@@ -163,11 +163,11 @@ for _,x in ipairs({-9,9}) do
  end
 end
 for _,x in ipairs({-7,7}) do
- decoration("Counter brass trim",Vector3.new(.22,.12,3.45),Vector3.new(x,3.33,-9),brass,Enum.Material.Metal)
+ decoration("Counter brass trim",Vector3.new(.22,.12,3.45),Vector3.new(x*6.1/7,3.33,-9),brass,Enum.Material.Metal)
 end
 for _,z in ipairs({-8,-4,0,4,8}) do
- decoration("Roadside stone",Vector3.new(1,.35,1.2),Vector3.new(-5,-.52,25+z),stone,Enum.Material.Cobblestone)
- decoration("Roadside stone",Vector3.new(1,.35,1.2),Vector3.new(5,-.52,25+z),stone,Enum.Material.Cobblestone)
+ decoration("Roadside stone",Vector3.new(1,.35,1.2),Vector3.new(-5,25+z<=20 and .16 or -.52,25+z),stone,Enum.Material.Cobblestone)
+ decoration("Roadside stone",Vector3.new(1,.35,1.2),Vector3.new(5,25+z<=20 and .16 or -.52,25+z),stone,Enum.Material.Cobblestone)
 end
 -- Second-pass medieval scenery: visual-only pieces do not change gameplay collision.
 local sceneryRng=Random.new(172)
@@ -199,7 +199,6 @@ emblemText.TextColor3=parchment
 emblemText.Parent=emblemFace
 -- Exterior lanterns flank the entrance rather than crossing its travel path.
 for _,x in ipairs({-5.5,5.5}) do
- decoration("Entry lantern bracket",Vector3.new(1,.2,.4),Vector3.new(x,7.5,14.1),iron,Enum.Material.Metal)
  local lantern=decoration("Entry lantern glass",Vector3.new(.75,1.15,.75),Vector3.new(x,6.8,14.4),Color3.fromRGB(255,172,74),Enum.Material.Glass)
  lantern.Transparency=.2
  local light=Instance.new("PointLight")
@@ -249,8 +248,8 @@ for _,z in ipairs({-13.65,13.65}) do
 end
 for _,x in ipairs({-5,5}) do
  decoration("Entrance pilaster",Vector3.new(.55,7,.55),Vector3.new(x,3.5,13.7),dark)
- decoration("Entrance lantern bracket",Vector3.new(.25,.25,1.1),Vector3.new(x,7.5,14.2),iron,Enum.Material.Metal)
- decoration("Entrance lantern cap",Vector3.new(.85,.2,.85),Vector3.new(x,7.5,14.4),iron,Enum.Material.Metal)
+ decoration("Entrance lantern bracket",Vector3.new(.25,.25,1.1),Vector3.new(x*1.1,7.5,14.2),iron,Enum.Material.Metal)
+ decoration("Entrance lantern cap",Vector3.new(.85,.2,.85),Vector3.new(x*1.1,7.5,14.4),iron,Enum.Material.Metal)
 end
 for _,x in ipairs({-11,11}) do
  decoration("Heraldic banner",Vector3.new(2.2,3.6,.08),Vector3.new(x,6.5,13.8),burgundy,Enum.Material.Fabric)
@@ -318,6 +317,40 @@ end
 for _,x in ipairs({-4,0,4}) do
  decoration("Counter inset panel",Vector3.new(3.4,1.8,.08),Vector3.new(x,1.5,-7.46),dark)
  decoration("Counter inset brass rail",Vector3.new(3.1,.12,.1),Vector3.new(x,2.2,-7.39),brass,Enum.Material.Metal)
+end
+-- Round 5: a restrained copper-and-burgundy architectural identity.
+for _,x in ipairs({-3.8,3.8}) do
+ decoration("Sign side border",Vector3.new(.18,2.25,.12),Vector3.new(x*.9,8.5,14.06),brass,Enum.Material.Metal)
+end
+for _,y in ipairs({7.48,9.52}) do
+ decoration("Sign horizontal border",Vector3.new(7,.16,.12),Vector3.new(0,y,14.06),brass,Enum.Material.Metal)
+end
+for _,side in ipairs({-1,1}) do
+ local a=Vector3.new(side*5,5.5,13.8)
+ local b=Vector3.new(side*3.6,7,13.8)
+ local brace=decoration("Carved doorway corbel",Vector3.new(.42,(b-a).Magnitude,.42),(a+b)/2,dark)
+ brace.CFrame=CFrame.lookAt(origin+(a+b)/2,origin+b)*CFrame.Angles(math.pi/2,0,0)
+end
+-- Handcrafted mug handles and copper-colored rims; no changes to table anchors.
+for _,x in ipairs({-9,9}) do
+ for _,z in ipairs({-2,6}) do
+  local rim=decoration("Mug copper rim",Vector3.new(.08,.69,.69),Vector3.new(x,3.36,z),copper,Enum.Material.Metal)
+  rim.Shape=Enum.PartType.Cylinder rim.CFrame=CFrame.new(rim.Position)*CFrame.Angles(0,0,math.pi/2)
+  for _,y in ipairs({2.85,3.15}) do
+   decoration("Mug handle arm",Vector3.new(.23,.09,.12),Vector3.new(x+.39,y,z),iron,Enum.Material.Metal)
+  end
+  decoration("Mug handle grip",Vector3.new(.09,.3,.12),Vector3.new(x+.5,3,z),iron,Enum.Material.Metal)
+ end
+end
+-- Irregular stone clusters beyond the fence and clear of the patio footprint.
+local landscapeRng=Random.new(505)
+for _,x in ipairs({-34,34}) do
+ for _,z in ipairs({-24,12,39}) do
+  for i=1,3 do
+   local rock=decoration("Weathered meadow rock",Vector3.new(landscapeRng:NextNumber(1,2.3),landscapeRng:NextNumber(.7,1.4),1.5),Vector3.new(x+landscapeRng:NextNumber(-1.6,1.6),-.7,z+landscapeRng:NextNumber(-1.6,1.6)),stone:Lerp(moss,.25),Enum.Material.Slate)
+   rock.Shape=Enum.PartType.Ball
+  end
+ end
 end
 local function addPatio()
  for _,x in ipairs({-14,14}) do
