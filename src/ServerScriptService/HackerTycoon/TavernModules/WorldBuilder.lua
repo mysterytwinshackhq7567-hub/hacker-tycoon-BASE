@@ -354,6 +354,27 @@ for _,x in ipairs({-34,34}) do
   end
  end
 end
+-- Existing Economy purchase creates Fine bench back parts. Observe that established
+-- event locally rather than introducing a new shared API or changing purchase logic.
+local furnished=false
+local function furnishVisuals(child)
+ if furnished or not child:IsA("BasePart") or child.Name~="Fine bench back" then return end
+ furnished=true
+ for _,x in ipairs({-9,9}) do
+  for _,z in ipairs({-2,6}) do
+   decoration("Fine seat cushion",Vector3.new(3.8,.14,1.35),Vector3.new(x,1.745,z+3),burgundy,Enum.Material.Fabric)
+   decoration("Fine table cloth",Vector3.new(3.8,.035,3.8),Vector3.new(x,2.6975,z),burgundy,Enum.Material.Fabric)
+   for _,dx in ipairs({-1.85,1.85}) do
+    decoration("Fine table gold border",Vector3.new(.08,.025,3.7),Vector3.new(x+dx,2.7275,z),brass,Enum.Material.Fabric)
+   end
+  end
+ end
+ for _,x in ipairs({-9,9}) do
+  decoration("Fine bench back upholstery",Vector3.new(3.7,1.1,.09),Vector3.new(x,2.3,9.805),burgundy,Enum.Material.Fabric)
+  decoration("Fine bench crest",Vector3.new(3.8,.14,.36),Vector3.new(x,3.1,10),brass,Enum.Material.Metal)
+ end
+end
+root.ChildAdded:Connect(furnishVisuals)
 local function addPatio()
  for _,x in ipairs({-14,14}) do
   for _,z in ipairs({23,33}) do part("Patio canopy post",Vector3.new(.7,7,.7),Vector3.new(x,3.5,z),dark) end
@@ -381,6 +402,21 @@ local function addPatio()
   local lantern=decoration("Patio candle",Vector3.new(.3,.45,.3),Vector3.new(x,2.725,26),Color3.fromRGB(255,185,80),Enum.Material.Neon)
   local light=Instance.new("PointLight") light.Color=lantern.Color light.Range=7 light.Brightness=.35 light.Parent=lantern
  end
+ -- Expansion-only hospitality details, outside the central walkway.
+ for _,x in ipairs({-13,13}) do
+  for _,z in ipairs({22,34}) do
+   decoration("Patio planter",Vector3.new(1.4,.9,1.4),Vector3.new(x,.45,z),copper,Enum.Material.SmoothPlastic)
+   local leaves=decoration("Patio planter foliage",Vector3.new(1.5,1.2,1.5),Vector3.new(x,1.25,z),moss,Enum.Material.Grass)
+   leaves.Shape=Enum.PartType.Ball
+  end
+ end
+ for _,x in ipairs({-9,9}) do
+  decoration("Patio bench cushion",Vector3.new(3.8,.12,1.35),Vector3.new(x,1.56,30),burgundy,Enum.Material.Fabric)
+ end
+ local plaque=decoration("Patio welcome plaque",Vector3.new(5,.9,.16),Vector3.new(0,6.1,21.9),dark)
+ local face=Instance.new("SurfaceGui") face.Face=Enum.NormalId.Front face.Parent=plaque
+ local label=Instance.new("TextLabel") label.Size=UDim2.fromScale(1,1) label.BackgroundTransparency=1
+ label.Text="THE COPPER MUG TERRACE" label.TextScaled=true label.Font=Enum.Font.Garamond label.TextColor3=parchment label.Parent=face
 end
 return {part=part,root=root,origin=origin,seats=seats,rng=rng,wood=wood,stone=stone,dark=dark,iron=iron,counter=counter,addPatio=addPatio}
 end
