@@ -8,6 +8,13 @@ standalone=standalone and standalone:IsA("BoolValue") and standalone.Value==true
 local modules=script.Parent:WaitForChild("TavernModules")
 local ctx=require(modules.WorldBuilder).build()
 local part,origin,stone=ctx.part,ctx.origin,ctx.stone
+-- Preserve the world module coordinate contract; standalone terrain catches falls.
+if standalone then
+ local ground=workspace:FindFirstChild("Lobby")
+ if ground and ground:IsA("BasePart") then ground.Position=origin+Vector3.new(0,-2,0) end
+ local spawn=workspace:FindFirstChild("SpawnLocation")
+ if spawn and spawn:IsA("SpawnLocation") then spawn.Position=origin+Vector3.new(0,.5,75) end
+end
 local function prompt(p,action,object)
  local q=Instance.new("ProximityPrompt") q.ActionText=action q.ObjectText=object q.MaxActivationDistance=10 q.RequiresLineOfSight=false q.Parent=p return q
 end
@@ -78,7 +85,7 @@ local function enter(p)
  if ctx.owner and ctx.owner~=p.UserId then a.notice="Tavern occupied by another player" publish(p) return end
  ctx.owner=p.UserId
  a.lastTravel=os.clock()
- a.returnTo=standalone and CFrame.new(0,4,0) or c:GetPivot()
+ a.returnTo=standalone and CFrame.new(origin+Vector3.new(0,4,75)) or c:GetPivot()
  c:PivotTo(CFrame.new(origin+Vector3.new(0,4,10)))
  r.AssemblyLinearVelocity=Vector3.zero
  r.AssemblyAngularVelocity=Vector3.zero
