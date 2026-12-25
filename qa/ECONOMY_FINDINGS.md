@@ -1,0 +1,6 @@
+# Economy QA — 2026-12-25
+Source baseline: main Economy.lua blob c69067d4ff831d63314886d422c87247f6afe691; Customers.lua bc3d023e7bbbc4bb2d095dd0bcdf42e876833f25; bootstrap previously read a0afdad1322678e82910851412de66e7cf299098 (not revalidated this round).
+Independent Python calculations executed: 1160 bounded inventory combinations, no modeled overflow; 60 arithmetic conservation checks passed. Idealized single-recipe progression to level 5: Ale 12, Bread 8, Stew 7, Roast 4 sales. Assumes immediate cash collection and no other spending. Full committed unittest suite not executed as a file in this round; no Luau or Studio runtime testing.
+QA-E01 (Gameplay Economy + Integration): progression may be too short for retention; 4 roast sales theoretically reach cap. Balance decision, not confirmed bug. Furniture pays back after 14 orders; Bard after 18, excluding patience benefits. Do not change prices without coordinated design decision.
+QA-E02 (Gameplay Economy + Employees): test emergency restock with matching prepared food and a server unable to complete delivery; possible temporary starvation, not confirmed permanent lock. Test cancellation, respawn and departure races in Studio. No production edits authorized by QA.
+QA scope: isolated test artifacts only; integration owns canonical contract and merges. No Eureka receipt or runtime claim.
