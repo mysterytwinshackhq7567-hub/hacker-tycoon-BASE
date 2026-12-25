@@ -56,13 +56,13 @@ end)
 -- Work is reserved by the figure's busy flag, not by debiting inventory.
 local function activity(p,a,figure,message,destination,complete,workSeconds,stillNeeded)
  local data=figures[figure]
- if not data or data.busy or not figure[1].Parent or not figure[2].Parent then return end
+ if not data or data.busy or not figure[1].Parent or not figure[2].Parent or not data.label.Parent then return end
  local character=p.Character
  local visit=a.lastTravel
  local function valid()
   for _,d in ipairs(data.details) do if not d.obj.Parent then return false end end
   return root.Parent and figures[figure]==data and figure[1].Parent and figure[2].Parent
-   and accounts[p]==a and a.inside and p.Character==character and a.lastTravel==visit and livingCharacter(p)
+   and data.label.Parent and accounts[p]==a and a.inside and p.Character==character and a.lastTravel==visit and livingCharacter(p)
  end
  data.busy=true
  data.label.Text=data.role.." | "..message
@@ -125,7 +125,7 @@ local function activity(p,a,figure,message,destination,complete,workSeconds,stil
    figure[2].Position=data.home+Vector3.new(0,1.75,0)
    for _,d in ipairs(data.details) do if d.obj.Parent then d.obj.CFrame=CFrame.new(data.home+d.offset) end end
    figure[1].CFrame=CFrame.new(data.home) figure[2].CFrame=CFrame.new(data.home+Vector3.new(0,1.75,0))
-   data.label.Text=data.role.." | Ready"
+   if data.label.Parent then data.label.Text=data.role.." | Ready" end
   end
   data.busy=false
  end)
@@ -154,9 +154,11 @@ task.spawn(function()
       a.gold+=a.cash a.cash=0
      end)
     end
-    if a.staff.Quartermaster and a.stock<=3 and a.gold>=5 then
+    if a.staff.Quartermaster and a.stock<=3 and inventory(a)<60 and a.gold>=math.ceil(math.min(12,60-inventory(a))*5/12) then
      activity(p,a,a.staff.Quartermaster,"Restocking",Vector3.new(12,2,-2),function()
-      if a.stock<=3 and a.gold>=5 and inventory(a)<=48 then a.gold-=5 a.stock+=12 end
+      local quantity=math.min(12,math.max(0,60-inventory(a)))
+      local cost=math.ceil(quantity*5/12)
+      if a.stock<=3 and quantity>0 and a.gold>=cost then a.gold-=cost a.stock+=quantity end
      end)
     end
     local demand={}
