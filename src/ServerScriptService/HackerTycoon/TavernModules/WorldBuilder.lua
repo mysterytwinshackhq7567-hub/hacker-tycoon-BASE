@@ -97,6 +97,27 @@ part("Chimney",Vector3.new(3,18,2),Vector3.new(-14,9,-9),stone,Enum.Material.Bri
 local fire=part("Embers",Vector3.new(2,.3,1),Vector3.new(-13,1.5,-7),Color3.fromRGB(255,100,30),Enum.Material.Neon)
 local glow=Instance.new("PointLight") glow.Color=fire.Color glow.Range=12 glow.Parent=fire
 local flame=Instance.new("Fire") flame.Size=3 flame.Heat=4 flame.Parent=fire
+-- Engine-managed ambient effects: no frame callbacks or global lighting changes.
+glow.Brightness=1.2
+glow.Shadows=false
+local sparks=Instance.new("ParticleEmitter")
+sparks.Name="Hearth sparks"
+sparks.Texture="rbxasset://textures/particles/sparkles_main.dds"
+sparks.Rate=3
+sparks.Lifetime=NumberRange.new(.5,1.2)
+sparks.Speed=NumberRange.new(1,2.5)
+sparks.Acceleration=Vector3.new(0,1,0)
+sparks.SpreadAngle=Vector2.new(20,20)
+sparks.Size=NumberSequence.new({NumberSequenceKeypoint.new(0,.12),NumberSequenceKeypoint.new(1,0)})
+sparks.Transparency=NumberSequence.new({NumberSequenceKeypoint.new(0,.2),NumberSequenceKeypoint.new(1,1)})
+sparks.Color=ColorSequence.new(Color3.fromRGB(255,207,115),Color3.fromRGB(220,92,35))
+sparks.LightEmission=.8
+sparks.Parent=fire
+local TweenService=game:GetService("TweenService")
+local hearthPulse=TweenService:Create(glow,TweenInfo.new(.85,Enum.EasingStyle.Sine,Enum.EasingDirection.InOut,-1,true),{Brightness=1.65})
+hearthPulse:Play()
+root.Destroying:Connect(function() hearthPulse:Cancel() end)
+
 local seats={}
 for _,x in ipairs({-9,9}) do
  for _,z in ipairs({-2,6}) do
@@ -375,6 +396,84 @@ local function furnishVisuals(child)
  end
 end
 root.ChildAdded:Connect(furnishVisuals)
+-- A single restrained swinging sign, animated by the engine.
+local swing=decoration("Hanging welcome medallion",Vector3.new(.8,.8,.14),Vector3.new(5.5,5.8,14.4),copper,Enum.Material.Metal)
+local swingStart=swing.CFrame
+swing.CFrame=swingStart*CFrame.Angles(0,0,-.07)
+local signMotion=TweenService:Create(swing,TweenInfo.new(2.8,Enum.EasingStyle.Sine,Enum.EasingDirection.InOut,-1,true),{CFrame=swingStart*CFrame.Angles(0,0,.07)})
+signMotion:Play()
+root.Destroying:Connect(function() signMotion:Cancel() end)
+-- Kitchen props match Economy station coordinates; decorative only.
+local function kitchenDisc(name,x,y,z,h,d,color,material)
+ local p=decoration(name,Vector3.new(h,d,d),Vector3.new(x,y,z),color,material)
+ p.Shape=Enum.PartType.Cylinder
+ p.CFrame=CFrame.new(p.Position)*CFrame.Angles(0,0,math.pi/2)
+ return p
+end
+-- Ale counter: keep the cashbox at x=4 clear.
+for _,x in ipairs({-4,-2}) do
+ kitchenDisc("Ale tankard",x,3.62,-9,.68,.58,iron,Enum.Material.Metal)
+ kitchenDisc("Ale tankard rim",x,3.97,-9,.06,.63,brass,Enum.Material.Metal)
+end
+-- Bread board top is y=2.5.
+decoration("Bread cutting slab",Vector3.new(2.4,.12,1.5),Vector3.new(-6,2.56,-5),linen,Enum.Material.Wood)
+for _,x in ipairs({-6.65,-5.55}) do
+ local loaf=decoration("Display bread loaf",Vector3.new(.85,.48,.65),Vector3.new(x,2.86,-5),Color3.fromRGB(184,121,54),Enum.Material.SmoothPlastic)
+ loaf.Shape=Enum.PartType.Ball
+end
+-- Stew stove top is y=2.5.
+kitchenDisc("Stew pot",6,2.92,-5,.84,1.45,iron,Enum.Material.Metal)
+kitchenDisc("Stew pot lid",6,3.37,-5,.09,1.55,copper,Enum.Material.Metal)
+decoration("Stew lid grip",Vector3.new(.35,.18,.18),Vector3.new(6,3.5,-5),dark)
+for _,x in ipairs({5.15,6.85}) do
+ decoration("Stew pot handle",Vector3.new(.35,.14,.3),Vector3.new(x,3.12,-5),iron,Enum.Material.Metal)
+end
+-- Roast grill top is y=2; no new fire or collision.
+for i=-2,2 do
+ decoration("Roast grate rail",Vector3.new(2.5,.08,.12),Vector3.new(10,2.04,-2+i*.32),dark,Enum.Material.Metal)
+end
+local roastDisplay=decoration("Display roast",Vector3.new(1.3,.65,.8),Vector3.new(10,2.405,-2),Color3.fromRGB(133,72,38),Enum.Material.SmoothPlastic)
+roastDisplay.Shape=Enum.PartType.Ball
+-- Supply crate top is y=2. These props do not represent live stock.
+for _,x in ipairs({11.55,12.45}) do
+ local sack=decoration("Ingredient sack",Vector3.new(.7,.85,.75),Vector3.new(x,2.425,-4),parchment,Enum.Material.Fabric)
+ sack.Shape=Enum.PartType.Ball
+end
+-- Static wayfinding, using verified service anchors; no prompt or collision changes.
+local function waySign(name,words,pos,width,height,yaw)
+ local board=decoration("Wayfinding "..name,Vector3.new(width,height,.16),pos,dark)
+ board.CastShadow=false
+ board.CFrame=CFrame.new(board.Position)*CFrame.Angles(0,yaw or 0,0)
+ for _,side in ipairs({Enum.NormalId.Front,Enum.NormalId.Back}) do
+  local face=Instance.new("SurfaceGui")
+  face.Face=side face.SizingMode=Enum.SurfaceGuiSizingMode.PixelsPerStud
+  face.PixelsPerStud=48 face.LightInfluence=.2 face.MaxDistance=45 face.Parent=board
+  local label=Instance.new("TextLabel")
+  label.Size=UDim2.new(1,-12,1,-8) label.Position=UDim2.fromOffset(6,4)
+  label.BackgroundTransparency=1 label.Text=words label.TextScaled=true
+  label.Font=Enum.Font.Garamond label.TextColor3=parchment label.Parent=face
+ end
+end
+-- Counter labels sit above the work surface, away from the cashbox and tankards.
+waySign("Ale","ALE",Vector3.new(-2,4.65,-10.8),2.4,.65)
+waySign("Cashbox","CASHBOX",Vector3.new(4,4.9,-10.8),2.6,.65)
+-- Low plaques face the dining approach; cookware and prompts remain unobstructed.
+waySign("Bread","BREAD",Vector3.new(-6,1.75,-3.9),2.5,.55)
+waySign("Stew","STEW",Vector3.new(6,1.75,-3.9),2.5,.55)
+waySign("Roast","ROAST",Vector3.new(10,1.4,-.9),2.5,.55)
+waySign("Supplies","SUPPLIES",Vector3.new(12,1.35,-2.9),1.9,.55)
+waySign("Orders","ORDERS",Vector3.new(-3,1.55,-4.4),1.9,.55)
+waySign("Return tray","RETURN FOOD",Vector3.new(-4,.7,-3.9),1.9,.45)
+waySign("Furniture","FURNITURE",Vector3.new(-12,1.5,11.1),1.9,.55)
+waySign("Expansion","PATIO UPGRADE",Vector3.new(5,1.5,17.1),1.9,.55)
+waySign("Level","TAVERN LEVEL",Vector3.new(10,2.1,-7.4),2.8,.65)
+waySign("Exit","RETURN",Vector3.new(0,.85,18.6),2.8,.45)
+-- Courtyard access is outside the front wall, not through a solid side wall.
+decoration("Courtyard signpost",Vector3.new(.22,4,.22),Vector3.new(-18,2,15),dark)
+waySign("Courtyard","STAFF COURTYARD",Vector3.new(-18,4.1,15),4.5,.9)
+for i,role in ipairs({"Cook","Server","Bard","Quartermaster","Manager"}) do
+ waySign(role, string.upper(role),Vector3.new(-18,1.45,-10+i*4+.85),1.45,.5)
+end
 local function addPatio()
  for _,x in ipairs({-14,14}) do
   for _,z in ipairs({23,33}) do part("Patio canopy post",Vector3.new(.7,7,.7),Vector3.new(x,3.5,z),dark) end
