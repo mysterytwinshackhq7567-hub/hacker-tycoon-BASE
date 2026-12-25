@@ -33,7 +33,7 @@ local function station(object,item,seconds)
    local character=p.Character
    task.spawn(function()
     while accounts[p]==a and a.readyAt==ticket and os.clock()<ticket do
-     if not a.inside or p.Character~=character or not nearby(p,object) then
+     if not a.inside or p.Character~=character or not livingCharacter(p) or not nearby(p,object) then
       a.stock+=1 a.readyAt=0 a.notice="Preparation cancelled; ingredient returned" publish(p) return
      end
      task.wait(.1)
@@ -77,7 +77,7 @@ prompt(crate,"Restock up to 12","Supplies").Triggered:Connect(function(p)
  if quantity>0 and a.gold>=cost then
   a.gold-=cost a.stock+=quantity a.notice="Purchased "..quantity.." supplies for "..cost.." gold"
  elseif a.stock==0 and a.item=="" and a.readyAt==0 and a.gold+a.cash<5 and (function()
-  for name,ready in pairs(a.prepared) do if ready and a.staff.Server and demand(name)>0 then return false end end
+  for _,ready in pairs(a.prepared) do if ready then return false end end
   return inventory(a)<60
  end)() then a.stock=math.min(3,60-inventory(a)) a.notice="Emergency supplies"
  else a.notice=quantity==0 and "Storage full (includes prepared food)" or ("Need "..cost.." gold; collect cashbox earnings") end
