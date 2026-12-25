@@ -21,7 +21,20 @@ local function account(p)
  if not accounts[p] then accounts[p]={gold=0,served=0,level=1,ale=false,inside=false,cash=0,stock=12,item="",readyAt=0,notice="Welcome to the Copper Mug",staff={},reputation=0,prepared={}} end
  local a=accounts[p]
  local saved=savedSession[p.UserId]
- if saved then for k,v in pairs(saved) do a[k]=v end savedSession[p.UserId]=nil end
+ if saved then
+  -- Restore only the vetted Studio snapshot fields; never transient session state.
+  for _,key in ipairs({"gold","cash","stock","served","level","reputation"}) do
+   if type(saved[key])=="number" then a[key]=saved[key] end
+  end
+  if type(saved.staffRoles)=="table" then
+   a.staffRoles={}
+   local allowed={Cook=true,Server=true,Bard=true,Quartermaster=true,Manager=true}
+   for _,role in ipairs(saved.staffRoles) do
+    if allowed[role] and not table.find(a.staffRoles,role) then table.insert(a.staffRoles,role) end
+   end
+  end
+  savedSession[p.UserId]=nil
+ end
  return a
 end
 local function publish(p)
