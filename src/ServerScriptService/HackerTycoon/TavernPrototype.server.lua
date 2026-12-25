@@ -43,7 +43,9 @@ local function publish(p)
  p:SetAttribute("TavernInside",a.inside)
  p:SetAttribute("TavernCash",a.cash)
  local names={}
- for _,job in ipairs(jobs) do if a.staff[job[1]] then table.insert(names,job[1]) end end
+ for _,job in ipairs(jobs) do
+  if a.staff[job[1]] or (a.staffRoles and table.find(a.staffRoles,job[1])) then table.insert(names,job[1]) end
+ end
  p:SetAttribute("TavernStaff",table.concat(names,", "))
  p:SetAttribute("TavernReputation",a.reputation)
  p:SetAttribute("TavernStock",a.stock)
