@@ -10,6 +10,12 @@
         },
         "TavernModules": {
           "$path": "src/ServerScriptService/HackerTycoon/TavernModules"
+        },
+        "StandaloneMode": {
+          "$className": "BoolValue",
+          "$properties": {
+            "Value": true
+          }
         }
       }
     },
