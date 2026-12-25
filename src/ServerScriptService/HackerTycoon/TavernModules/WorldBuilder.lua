@@ -165,7 +165,7 @@ for _,x in ipairs({-9,9}) do
  end
 end
 for _,x in ipairs({-7,7}) do
- decoration("Counter brass trim",Vector3.new(.22,.12,3.45),Vector3.new(x*6.1/7,3.33,-9),brass,Enum.Material.Metal)
+ decoration("Counter brass trim",Vector3.new(.22,.12,3.45),Vector3.new(x*6.1/7,3.335,-9),brass,Enum.Material.Metal)
 end
 for _,z in ipairs({-8,-4,0,4,8}) do
  decoration("Roadside stone",Vector3.new(1,.35,1.2),Vector3.new(-5,25+z<=20 and .16 or -.52,25+z),stone,Enum.Material.Cobblestone)
@@ -317,8 +317,8 @@ for _,x in ipairs({-16,16}) do
  end
 end
 for _,x in ipairs({-4,0,4}) do
- decoration("Counter inset panel",Vector3.new(3.4,1.8,.08),Vector3.new(x,1.5,-7.46),dark)
- decoration("Counter inset brass rail",Vector3.new(3.1,.12,.1),Vector3.new(x,2.2,-7.39),brass,Enum.Material.Metal)
+ decoration("Counter inset panel",Vector3.new(3.4,1.8,.08),Vector3.new(x,1.5,-7.45),dark)
+ decoration("Counter inset brass rail",Vector3.new(3.1,.12,.1),Vector3.new(x,2.2,-7.35),brass,Enum.Material.Metal)
 end
 -- Round 5: a restrained copper-and-burgundy architectural identity.
 for _,x in ipairs({-3.8,3.8}) do
