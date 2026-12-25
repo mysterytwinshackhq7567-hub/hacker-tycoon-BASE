@@ -1,0 +1,7 @@
+# Nuclear QA checkpoint
+Fresh main Economy blob d8d24cca34beeb3dd757b7a77bc434d51eac9334; bootstrap 31f60a5e2639de0c7f85765ea73845c64aef08c5; standalone config 39b64762443212c00c527ffa353c66ddf170101b.
+Executed JS model: 1160 bounded inventory combinations, zero overflow; progression 12/8/7/4 sales. Previous economy_test.py is historical: current manual restock uses partial quantity and rounded cost. Prepared transfer now supported.
+Integration: standalone config has sibling bootstrap/modules and separate lobby; build and runtime unverified. Existing return label still says Hacker Tycoon (known contract limitation).
+Gameplay/Integration: test cancellation vs completion, disconnect vs CharacterRemoving, restored staff roles before first employee tick (possible duplicate hiring charge if hiring handler only checks live staff; verify current Employees source before classifying). No confirmed exploit.
+Visual: previous viewport risks remain pending device test; PR19/20/21 require acceptance after integration.
+Runner regression_test.py committed; full Python suite not executed. QA branch predates standalone config, so source checks require a checkout containing current main plus QA artifacts; do not interpret missing config on QA branch as production failure. Prepared-transfer assertion is only arithmetic identity, not behavioral coverage. No runtime or receipt verification. Owner routing recorded here, not sent as PR comments.
