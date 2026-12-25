@@ -97,6 +97,27 @@ part("Chimney",Vector3.new(3,18,2),Vector3.new(-14,9,-9),stone,Enum.Material.Bri
 local fire=part("Embers",Vector3.new(2,.3,1),Vector3.new(-13,1.5,-7),Color3.fromRGB(255,100,30),Enum.Material.Neon)
 local glow=Instance.new("PointLight") glow.Color=fire.Color glow.Range=12 glow.Parent=fire
 local flame=Instance.new("Fire") flame.Size=3 flame.Heat=4 flame.Parent=fire
+-- Engine-managed ambient effects: no frame callbacks or global lighting changes.
+glow.Brightness=1.2
+glow.Shadows=false
+local sparks=Instance.new("ParticleEmitter")
+sparks.Name="Hearth sparks"
+sparks.Texture="rbxasset://textures/particles/sparkles_main.dds"
+sparks.Rate=3
+sparks.Lifetime=NumberRange.new(.5,1.2)
+sparks.Speed=NumberRange.new(1,2.5)
+sparks.Acceleration=Vector3.new(0,1,0)
+sparks.SpreadAngle=Vector2.new(20,20)
+sparks.Size=NumberSequence.new({NumberSequenceKeypoint.new(0,.12),NumberSequenceKeypoint.new(1,0)})
+sparks.Transparency=NumberSequence.new({NumberSequenceKeypoint.new(0,.2),NumberSequenceKeypoint.new(1,1)})
+sparks.Color=ColorSequence.new(Color3.fromRGB(255,207,115),Color3.fromRGB(220,92,35))
+sparks.LightEmission=.8
+sparks.Parent=fire
+local TweenService=game:GetService("TweenService")
+local hearthPulse=TweenService:Create(glow,TweenInfo.new(.85,Enum.EasingStyle.Sine,Enum.EasingDirection.InOut,-1,true),{Brightness=1.65})
+hearthPulse:Play()
+root.Destroying:Connect(function() hearthPulse:Cancel() end)
+
 local seats={}
 for _,x in ipairs({-9,9}) do
  for _,z in ipairs({-2,6}) do
@@ -354,6 +375,70 @@ for _,x in ipairs({-34,34}) do
   end
  end
 end
+-- Existing Economy purchase creates Fine bench back parts. Observe that established
+-- event locally rather than introducing a new shared API or changing purchase logic.
+local furnished=false
+local function furnishVisuals(child)
+ if furnished or not child:IsA("BasePart") or child.Name~="Fine bench back" then return end
+ furnished=true
+ for _,x in ipairs({-9,9}) do
+  for _,z in ipairs({-2,6}) do
+   decoration("Fine seat cushion",Vector3.new(3.8,.14,1.35),Vector3.new(x,1.745,z+3),burgundy,Enum.Material.Fabric)
+   decoration("Fine table cloth",Vector3.new(3.8,.035,3.8),Vector3.new(x,2.6975,z),burgundy,Enum.Material.Fabric)
+   for _,dx in ipairs({-1.85,1.85}) do
+    decoration("Fine table gold border",Vector3.new(.08,.025,3.7),Vector3.new(x+dx,2.7275,z),brass,Enum.Material.Fabric)
+   end
+  end
+ end
+ for _,x in ipairs({-9,9}) do
+  decoration("Fine bench back upholstery",Vector3.new(3.7,1.1,.09),Vector3.new(x,2.3,9.805),burgundy,Enum.Material.Fabric)
+  decoration("Fine bench crest",Vector3.new(3.8,.14,.36),Vector3.new(x,3.1,10),brass,Enum.Material.Metal)
+ end
+end
+root.ChildAdded:Connect(furnishVisuals)
+-- A single restrained swinging sign, animated by the engine.
+local swing=decoration("Hanging welcome medallion",Vector3.new(.8,.8,.14),Vector3.new(5.5,5.8,14.4),copper,Enum.Material.Metal)
+local swingStart=swing.CFrame
+swing.CFrame=swingStart*CFrame.Angles(0,0,-.07)
+local signMotion=TweenService:Create(swing,TweenInfo.new(2.8,Enum.EasingStyle.Sine,Enum.EasingDirection.InOut,-1,true),{CFrame=swingStart*CFrame.Angles(0,0,.07)})
+signMotion:Play()
+root.Destroying:Connect(function() signMotion:Cancel() end)
+-- Kitchen props match Economy station coordinates; decorative only.
+local function kitchenDisc(name,x,y,z,h,d,color,material)
+ local p=decoration(name,Vector3.new(h,d,d),Vector3.new(x,y,z),color,material)
+ p.Shape=Enum.PartType.Cylinder
+ p.CFrame=CFrame.new(p.Position)*CFrame.Angles(0,0,math.pi/2)
+ return p
+end
+-- Ale counter: keep the cashbox at x=4 clear.
+for _,x in ipairs({-4,-2}) do
+ kitchenDisc("Ale tankard",x,3.62,-9,.68,.58,iron,Enum.Material.Metal)
+ kitchenDisc("Ale tankard rim",x,3.97,-9,.06,.63,brass,Enum.Material.Metal)
+end
+-- Bread board top is y=2.5.
+decoration("Bread cutting slab",Vector3.new(2.4,.12,1.5),Vector3.new(-6,2.56,-5),linen,Enum.Material.Wood)
+for _,x in ipairs({-6.65,-5.55}) do
+ local loaf=decoration("Display bread loaf",Vector3.new(.85,.48,.65),Vector3.new(x,2.86,-5),Color3.fromRGB(184,121,54),Enum.Material.SmoothPlastic)
+ loaf.Shape=Enum.PartType.Ball
+end
+-- Stew stove top is y=2.5.
+kitchenDisc("Stew pot",6,2.92,-5,.84,1.45,iron,Enum.Material.Metal)
+kitchenDisc("Stew pot lid",6,3.37,-5,.09,1.55,copper,Enum.Material.Metal)
+decoration("Stew lid grip",Vector3.new(.35,.18,.18),Vector3.new(6,3.5,-5),dark)
+for _,x in ipairs({5.15,6.85}) do
+ decoration("Stew pot handle",Vector3.new(.35,.14,.3),Vector3.new(x,3.12,-5),iron,Enum.Material.Metal)
+end
+-- Roast grill top is y=2; no new fire or collision.
+for i=-2,2 do
+ decoration("Roast grate rail",Vector3.new(2.5,.08,.12),Vector3.new(10,2.04,-2+i*.32),dark,Enum.Material.Metal)
+end
+local roastDisplay=decoration("Display roast",Vector3.new(1.3,.65,.8),Vector3.new(10,2.405,-2),Color3.fromRGB(133,72,38),Enum.Material.SmoothPlastic)
+roastDisplay.Shape=Enum.PartType.Ball
+-- Supply crate top is y=2. These props do not represent live stock.
+for _,x in ipairs({11.55,12.45}) do
+ local sack=decoration("Ingredient sack",Vector3.new(.7,.85,.75),Vector3.new(x,2.425,-4),parchment,Enum.Material.Fabric)
+ sack.Shape=Enum.PartType.Ball
+end
 local function addPatio()
  for _,x in ipairs({-14,14}) do
   for _,z in ipairs({23,33}) do part("Patio canopy post",Vector3.new(.7,7,.7),Vector3.new(x,3.5,z),dark) end
@@ -381,6 +466,21 @@ local function addPatio()
   local lantern=decoration("Patio candle",Vector3.new(.3,.45,.3),Vector3.new(x,2.725,26),Color3.fromRGB(255,185,80),Enum.Material.Neon)
   local light=Instance.new("PointLight") light.Color=lantern.Color light.Range=7 light.Brightness=.35 light.Parent=lantern
  end
+ -- Expansion-only hospitality details, outside the central walkway.
+ for _,x in ipairs({-13,13}) do
+  for _,z in ipairs({22,34}) do
+   decoration("Patio planter",Vector3.new(1.4,.9,1.4),Vector3.new(x,.45,z),copper,Enum.Material.SmoothPlastic)
+   local leaves=decoration("Patio planter foliage",Vector3.new(1.5,1.2,1.5),Vector3.new(x,1.25,z),moss,Enum.Material.Grass)
+   leaves.Shape=Enum.PartType.Ball
+  end
+ end
+ for _,x in ipairs({-9,9}) do
+  decoration("Patio bench cushion",Vector3.new(3.8,.12,1.35),Vector3.new(x,1.56,30),burgundy,Enum.Material.Fabric)
+ end
+ local plaque=decoration("Patio welcome plaque",Vector3.new(5,.9,.16),Vector3.new(0,6.1,21.9),dark)
+ local face=Instance.new("SurfaceGui") face.Face=Enum.NormalId.Front face.Parent=plaque
+ local label=Instance.new("TextLabel") label.Size=UDim2.fromScale(1,1) label.BackgroundTransparency=1
+ label.Text="THE COPPER MUG TERRACE" label.TextScaled=true label.Font=Enum.Font.Garamond label.TextColor3=parchment label.Parent=face
 end
 return {part=part,root=root,origin=origin,seats=seats,rng=rng,wood=wood,stone=stone,dark=dark,iron=iron,counter=counter,addPatio=addPatio}
 end
