@@ -8,6 +8,11 @@ local function inventory(a)
  for _,ready in pairs(a.prepared) do if ready then total+=1 end end
  return total
 end
+local function demand(item)
+ local count=0
+ for _,order in pairs(pending) do if not order.done and order.name==item then count+=1 end end
+ return count
+end
 local function station(object,item,seconds)
  local price=0
  for _,recipe in ipairs(menu) do if recipe.name==item then price=recipe.price break end end
@@ -19,7 +24,7 @@ local function station(object,item,seconds)
   elseif a.readyAt>0 then a.notice="Preparation in progress"
   else
    local duration=math.max(.75,seconds/(1+.12*math.max(0,a.level-1)))
-   a.stock-=1 a.readyAt=os.clock()+duration a.notice="Preparing "..item
+   a.stock-=1 a.readyAt=os.clock()+duration a.notice="Preparing "..item.." | "..demand(item).." waiting"
    local ticket=a.readyAt
    local character=p.Character
    task.spawn(function()
@@ -30,7 +35,7 @@ local function station(object,item,seconds)
      task.wait(.1)
     end
     if accounts[p]~=a or a.readyAt~=ticket then return end
-    if a.inside and livingCharacter(p) and a.item=="" and nearby(p,object) then a.item=item a.ale=item=="Ale" a.notice=item.." ready | "..(price*a.level+(ctx.furniture and 3 or 0)+(a.staff.Bard and 5 or 0)).." gold per order"
+    if a.inside and p.Character==character and livingCharacter(p) and a.item=="" and nearby(p,object) then a.item=item a.ale=item=="Ale" a.notice=item.." ready | "..(price*a.level+(ctx.furniture and 3 or 0)+(a.staff.Bard and 5 or 0)).." gold per order | "..demand(item).." waiting"
     else a.stock+=1 a.notice="Preparation cancelled; ingredient returned" end
     a.readyAt=0 publish(p)
    end)
@@ -45,12 +50,29 @@ local stew=part("Stew stove",Vector3.new(3,2.5,2),Vector3.new(6,1.25,-5),iron,En
 station(stew,"Stew",3)
 local roast=part("Roasting grill",Vector3.new(3,2,2),Vector3.new(10,1,-2),iron,Enum.Material.Metal)
 station(roast,"Roast",4)
+-- Demand board is advisory; no order reservations or shared state changes.
+local board=part("Kitchen order board",Vector3.new(2,2,1),Vector3.new(-3,1,-5),dark)
+board.CanCollide=false
+prompt(board,"Check orders","Kitchen order board").Triggered:Connect(function(p)
+ local a=account(p)
+ if not a.inside or not nearby(p,board) then return end
+ local lines={}
+ for _,recipe in ipairs(menu) do
+  local n=demand(recipe.name)
+  if n>0 then table.insert(lines,recipe.name.." x"..n) end
+ end
+ a.notice=#lines>0 and table.concat(lines," | ") or "No orders waiting; prepare ahead or restock"
+ publish(p)
+end)
 local crate=part("Supply crate",Vector3.new(2,2,2),Vector3.new(12,1,-4),wood)
 prompt(crate,"Restock 12 (5 gold)","Supplies").Triggered:Connect(function(p)
  local a=account(p)
  if not a.inside or not livingCharacter(p) or not nearby(p,crate) then return end
  if a.gold>=5 and inventory(a)<=48 then a.gold-=5 a.stock+=12 a.notice="Supplies replenished"
- elseif inventory(a)==0 and a.gold+a.cash<5 then a.stock=3 a.notice="Emergency supplies"
+ elseif a.stock==0 and a.item=="" and a.readyAt==0 and a.gold+a.cash<5 and (function()
+  for name,ready in pairs(a.prepared) do if ready and a.staff.Server and demand(name)>0 then return false end end
+  return inventory(a)<60
+ end)() then a.stock=math.min(3,60-inventory(a)) a.notice="Emergency supplies"
  else a.notice=a.gold<5 and "Need 5 gold; collect cashbox earnings" or "Storage full (includes prepared food)" end
  publish(p)
 end)
@@ -63,7 +85,11 @@ end)
 local discard=part("Return tray",Vector3.new(2,1,2),Vector3.new(-4,1,-5),wood)
 prompt(discard,"Return carried item","Tray").Triggered:Connect(function(p)
  local a=account(p)
- if a.inside and livingCharacter(p) and nearby(p,discard) and a.item~="" then a.item="" a.ale=false a.stock+=1 a.notice="Item returned to supplies" publish(p) end
+ if not a.inside or not livingCharacter(p) or not nearby(p,discard) then return end
+ if a.item~="" then a.item="" a.ale=false a.stock+=1 a.notice="Item returned to supplies"
+ elseif a.readyAt>0 then a.readyAt=0 a.stock+=1 a.notice="Preparation cancelled; ingredient returned"
+ else a.notice="No carried item or preparation to return" end
+ publish(p)
 end)
 local build=part("Building ledger",Vector3.new(2,2,2),Vector3.new(-12,1,10),dark)
 prompt(build,"Buy furniture (40 gold)","Building ledger").Triggered:Connect(function(p)
