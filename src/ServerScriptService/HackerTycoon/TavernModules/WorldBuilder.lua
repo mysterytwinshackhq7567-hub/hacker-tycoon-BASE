@@ -1,0 +1,145 @@
+local M={}
+function M.build()
+local origin = Vector3.new(0, 500, 0)
+local root = Instance.new("Folder")
+root.Name = "TavernPrototype"
+root.Parent = workspace
+local wood = Color3.fromRGB(100,65,38)
+local stone = Color3.fromRGB(115,112,104)
+local function part(name,size,pos,color,material)
+ local p=Instance.new("Part")
+ p.Name=name p.Size=size p.Position=origin+pos p.Color=color
+ p.Material=material or Enum.Material.WoodPlanks p.Anchored=true p.Parent=root
+ return p
+end
+local dark=Color3.fromRGB(57,35,23)
+local plaster=Color3.fromRGB(210,185,145)
+local grass=Color3.fromRGB(83,112,58)
+local iron=Color3.fromRGB(52,48,43)
+local rng=Random.new(42)
+part("Meadow",Vector3.new(100,2,100),Vector3.new(0,-2,0),grass,Enum.Material.Grass)
+part("Foundation",Vector3.new(40,1,40),Vector3.new(0,-.5,0),stone,Enum.Material.Cobblestone)
+part("Staff courtyard",Vector3.new(5,.5,24),Vector3.new(-18,.1,2),stone,Enum.Material.Cobblestone)
+part("Road",Vector3.new(8,.2,30),Vector3.new(0,-.8,35),stone,Enum.Material.Cobblestone)
+for i=0,15 do
+ part("Floorboard",Vector3.new(1.98,.5,26),Vector3.new(-15+i*2,.25,0),wood:Lerp(dark,rng:NextNumber(0,.25)))
+end
+local function beam(a,b,width)
+ local p=part("Timber brace",Vector3.new(width,(b-a).Magnitude,width),(a+b)/2,dark)
+ p.CFrame=CFrame.lookAt(origin+(a+b)/2,origin+b)*CFrame.Angles(math.pi/2,0,0)
+ return p
+end
+for _,x in ipairs({-16,16}) do
+ for _,z in ipairs({-9,-3,3,9}) do
+  part("Stone plinth",Vector3.new(1,2,6),Vector3.new(x,1,z),stone,Enum.Material.Cobblestone)
+  part("Lower plaster",Vector3.new(1,2,6),Vector3.new(x,3,z),plaster,Enum.Material.Concrete)
+  part("Upper plaster",Vector3.new(1,3,6),Vector3.new(x,8.5,z),plaster,Enum.Material.Concrete)
+  for _,dz in ipairs({-2.4,2.4}) do
+   part("Window jamb",Vector3.new(1,3,1.2),Vector3.new(x,5.5,z+dz),plaster,Enum.Material.Concrete)
+  end
+  local glass=part("Amber window",Vector3.new(.25,3,3.6),Vector3.new(x,5.5,z),Color3.fromRGB(230,178,93),Enum.Material.Glass)
+  glass.Transparency=.25
+  part("Window mullion",Vector3.new(1.2,3,.18),Vector3.new(x,5.5,z),dark)
+  part("Window sill",Vector3.new(1.8,.3,4.5),Vector3.new(x,4,z),dark)
+ end
+ for _,z in ipairs({-13,-6,0,6,13}) do
+  part("Timber post",Vector3.new(1.3,10.5,1.3),Vector3.new(x,5,z),dark)
+ end
+ part("Eave beam",Vector3.new(1.3,1,27),Vector3.new(x,10,0),dark)
+end
+part("Back wall",Vector3.new(32,10,1),Vector3.new(0,5,-13),plaster,Enum.Material.Concrete)
+for _,x in ipairs({-10,10}) do
+ part("Front wall",Vector3.new(12,10,1),Vector3.new(x,5,13),plaster,Enum.Material.Concrete)
+ beam(Vector3.new(x-5,2,13.6),Vector3.new(x+5,9,13.6),.45)
+end
+part("Lintel",Vector3.new(8,3,1),Vector3.new(0,8.5,13),dark)
+for _,z in ipairs({-13,13}) do
+ part("Crossbeam",Vector3.new(33,1,1.4),Vector3.new(0,10,z),dark)
+ for i=0,15 do
+  local x=-15+i*2
+  local h=8*(1-math.abs(x)/16)
+  part("Gable infill",Vector3.new(2,h,1),Vector3.new(x,10+h/2,z),plaster,Enum.Material.Concrete)
+ end
+end
+for _,side in ipairs({-1,1}) do
+ local angle=math.atan(8/17)
+ local roof=part("Slate roof",Vector3.new(math.sqrt(17^2+8^2),.7,29),Vector3.new(side*8.5,14,0),Color3.fromRGB(65,76,83),Enum.Material.Slate)
+ roof.CFrame=CFrame.new(roof.Position)*CFrame.Angles(0,0,-side*angle)
+ for i=0,7 do
+  local x=side*(i+.5)*17/8
+  local ridge=part("Roof seam",Vector3.new(.15,.22,29),Vector3.new(x,18-8*math.abs(x)/17+.45,0),iron,Enum.Material.Metal)
+  ridge.CanCollide=false
+ end
+end
+part("Ridge cap",Vector3.new(.8,.7,29),Vector3.new(0,18.4,0),iron,Enum.Material.Slate)
+local sign=part("Tavern sign",Vector3.new(7,2,.4),Vector3.new(0,8.5,13.8),dark)
+local surface=Instance.new("SurfaceGui") surface.Face=Enum.NormalId.Back surface.Parent=sign
+local title=Instance.new("TextLabel") title.Size=UDim2.fromScale(1,1) title.BackgroundTransparency=1 title.Text="THE COPPER MUG" title.TextScaled=true title.Font=Enum.Font.Garamond title.TextColor3=Color3.fromRGB(255,219,143) title.Parent=surface
+local counter=part("Ale counter",Vector3.new(12,3,3),Vector3.new(0,1.5,-9),wood)
+part("Counter top",Vector3.new(12.5,.35,3.5),Vector3.new(0,3.1,-9),dark)
+local lamp=Instance.new("PointLight") lamp.Color=Color3.fromRGB(255,185,90) lamp.Range=24 lamp.Brightness=2 lamp.Parent=counter
+for _,x in ipairs({-12,12}) do
+ local barrel=part("Ale barrel",Vector3.new(3,3,3),Vector3.new(x,1.5,-11),wood)
+ barrel.Shape=Enum.PartType.Cylinder
+ barrel.CFrame=CFrame.new(barrel.Position)*CFrame.Angles(0,0,math.pi/2)
+ for _,y in ipairs({.6,2.4}) do
+  local band=part("Barrel hoop",Vector3.new(.22,3.12,3.12),Vector3.new(x,y,-11),iron,Enum.Material.Metal)
+  band.Shape=Enum.PartType.Cylinder band.CFrame=CFrame.new(band.Position)*CFrame.Angles(0,0,math.pi/2)
+ end
+end
+for _,z in ipairs({-5,5}) do
+ part("Lantern chain",Vector3.new(.15,4,.15),Vector3.new(0,10,z),iron,Enum.Material.Metal)
+ local lantern=part("Hanging lantern",Vector3.new(1,1.5,1),Vector3.new(0,7.5,z),Color3.fromRGB(255,184,80),Enum.Material.Neon)
+ local light=Instance.new("PointLight") light.Color=lantern.Color light.Range=18 light.Brightness=1.5 light.Parent=lantern
+end
+part("Hearth",Vector3.new(5,1,3),Vector3.new(-13,.8,-8),stone,Enum.Material.Cobblestone)
+part("Chimney",Vector3.new(3,18,2),Vector3.new(-14,9,-9),stone,Enum.Material.Brick)
+local fire=part("Embers",Vector3.new(2,.3,1),Vector3.new(-13,1.5,-7),Color3.fromRGB(255,100,30),Enum.Material.Neon)
+local glow=Instance.new("PointLight") glow.Color=fire.Color glow.Range=12 glow.Parent=fire
+local flame=Instance.new("Fire") flame.Size=3 flame.Heat=4 flame.Parent=fire
+local seats={}
+for _,x in ipairs({-9,9}) do
+ for _,z in ipairs({-2,6}) do
+  part("Table top",Vector3.new(4,.35,4),Vector3.new(x,2.5,z),wood)
+  for _,dx in ipairs({-1.5,1.5}) do
+   for _,dz in ipairs({-1.5,1.5}) do
+    part("Table leg",Vector3.new(.35,2,.35),Vector3.new(x+dx,1.4,z+dz),dark)
+   end
+  end
+  part("Bench seat",Vector3.new(4,.35,1.5),Vector3.new(x,1.5,z+3),wood)
+  for _,dx in ipairs({-1.5,1.5}) do
+   part("Bench leg",Vector3.new(.4,1.1,1),Vector3.new(x+dx,.9,z+3),dark)
+  end
+  local mug=part("Pewter mug",Vector3.new(.7,.65,.65),Vector3.new(x,3,z),iron,Enum.Material.Metal)
+  mug.Shape=Enum.PartType.Cylinder mug.CFrame=CFrame.new(mug.Position)*CFrame.Angles(0,0,math.pi/2)
+  table.insert(seats,Vector3.new(x,2.5,z+3))
+ end
+end
+for _,x in ipairs({-30,30}) do
+ for _,z in ipairs({-32,-18,2,22,36}) do
+  part("Oak trunk",Vector3.new(2,9,2),Vector3.new(x,3.5,z),dark,Enum.Material.Wood)
+  local crown=part("Oak canopy",Vector3.new(10,9,10),Vector3.new(x,10,z),grass:Lerp(Color3.fromRGB(35,65,29),rng:NextNumber()),Enum.Material.Grass)
+  crown.Shape=Enum.PartType.Ball crown.CanCollide=false
+ end
+end
+for _,x in ipairs({-22,22}) do
+ for z=-20,20,5 do
+  part("Fence post",Vector3.new(.6,3,.6),Vector3.new(x,1,z),dark)
+  if z<20 then part("Fence rail",Vector3.new(.3,.4,5),Vector3.new(x,1.5,z+2.5),wood) end
+ end
+end
+local function addPatio()
+ for _,x in ipairs({-14,14}) do
+  for _,z in ipairs({23,33}) do part("Patio canopy post",Vector3.new(.7,7,.7),Vector3.new(x,3.5,z),dark) end
+ end
+ part("Patio canopy",Vector3.new(30,.5,12),Vector3.new(0,7,28),Color3.fromRGB(120,55,40),Enum.Material.Fabric)
+ part("Patio floor",Vector3.new(30,1,14),Vector3.new(0,-.5,28),stone,Enum.Material.Cobblestone)
+ for _,x in ipairs({-9,9}) do
+  part("Patio table",Vector3.new(4,2.5,4),Vector3.new(x,1.25,27),wood)
+  part("Patio bench",Vector3.new(4,1.5,1.5),Vector3.new(x,.75,30),wood)
+  table.insert(seats,Vector3.new(x,2,30))
+ end
+end
+return {part=part,root=root,origin=origin,seats=seats,rng=rng,wood=wood,stone=stone,dark=dark,iron=iron,counter=counter,addPatio=addPatio}
+end
+return M
