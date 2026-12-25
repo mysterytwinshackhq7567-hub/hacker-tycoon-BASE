@@ -14,3 +14,6 @@ Validation still required in Roblox Studio: full recipe lifecycle including manu
 
 ## Opt-in standalone Studio project
 `tavern.project.json` maps only the shared Tavern bootstrap, modules and client, plus a simple lobby and spawn. `default.project.json` remains unchanged. Build separately with `rojo build tavern.project.json -o TavernStandalone.rbxlx`; open the resulting place in a separate Studio session. Do not connect the existing Hacker Tycoon place to this mapping. The existing travel button enters the elevated tavern and returns to the lobby; its legacy Hacker Tycoon label remains until coordinated UI work. Studio-only guards and in-memory persistence remain. No build or runtime verification is implied by this configuration.
+
+### Standalone mode contract
+The opt-in mapping creates a true BoolValue `StandaloneMode` beside the bootstrap. Only that explicit flag enables the fixed lobby return at (0,4,0) and the Tavern lobby exit prompt. The bootstrap publishes `TavernStandalone` for the UI owner; the client label still requires a visual-owned change. Character reset and manual entry remain unchanged. No automatic entry, production persistence or default mapping changes. Validate lobby spawn, enter, return, death and reentry in a separate Studio place before claiming runtime readiness.
