@@ -1,5 +1,4 @@
 local Players=game:GetService("Players")
-local TweenService=game:GetService("TweenService")
 local M={}
 function M.start(ctx)
 local part,root,origin,seats,rng,wood,stone,dark,iron,counter=ctx.part,ctx.root,ctx.origin,ctx.seats,ctx.rng,ctx.wood,ctx.stone,ctx.dark,ctx.iron,ctx.counter
@@ -20,7 +19,20 @@ local function staffFigure(role,i,p)
  local gui=Instance.new("BillboardGui") gui.Size=UDim2.fromOffset(150,35) gui.StudsOffset=Vector3.new(0,2,0) gui.AlwaysOnTop=true gui.MaxDistance=45 gui.Parent=head
  local label=Instance.new("TextLabel") label.Size=UDim2.fromScale(1,1) label.BackgroundTransparency=1 label.TextColor3=Color3.new(1,1,1) label.TextScaled=true label.Text=role.." | "..p.DisplayName label.Parent=gui
  local figure={body,head}
- figures[figure]={label=label,home=body.Position,role=role,owner=p}
+ local details={}
+ local function detail(name,size,offset,color)
+  local obj=part(role.." "..name,size,pos+offset,color)
+  obj.CanCollide=false obj:SetAttribute("StaffOwner",p.UserId)
+  table.insert(details,{obj=obj,offset=offset})
+ end
+ detail("left arm",Vector3.new(.45,1.5,.55),Vector3.new(-1,0,0),colors[role])
+ detail("right arm",Vector3.new(.45,1.5,.55),Vector3.new(1,0,0),colors[role])
+ detail("left boot",Vector3.new(.55,.8,.7),Vector3.new(-.4,-1.55,0),dark)
+ detail("right boot",Vector3.new(.55,.8,.7),Vector3.new(.4,-1.55,0),dark)
+ local hats={Cook=Vector3.new(1.3,.7,1.3),Server=Vector3.new(1.2,.25,1.2),Manager=Vector3.new(1.5,.4,1.5),Quartermaster=Vector3.new(1.2,.5,1.2),Bard=Vector3.new(1.7,.3,1.4)}
+ detail("cap",hats[role] or Vector3.new(1.2,.3,1.2),Vector3.new(0,2.4,0),role=="Cook" and Color3.fromRGB(235,220,190) or dark)
+ detail(role=="Server" and "tray" or "work apron",role=="Server" and Vector3.new(1.5,.15,1) or Vector3.new(1.1,1.5,.12),role=="Server" and Vector3.new(0,-.15,-1.1) or Vector3.new(0,-.35,-.57),role=="Server" and wood or colors[role]:Lerp(Color3.new(1,1,1),.35))
+ figures[figure]={label=label,home=body.Position,role=role,owner=p,details=details}
  return figure
 end
 for i,job in ipairs(jobs) do
@@ -42,46 +54,77 @@ Players.PlayerRemoving:Connect(function(p)
  end
 end)
 -- Work is reserved by the figure's busy flag, not by debiting inventory.
-local function activity(p,a,figure,message,destination,complete,workSeconds)
+local function activity(p,a,figure,message,destination,complete,workSeconds,stillNeeded)
  local data=figures[figure]
  if not data or data.busy or not figure[1].Parent or not figure[2].Parent then return end
  local character=p.Character
  local visit=a.lastTravel
  local function valid()
+  for _,d in ipairs(data.details) do if not d.obj.Parent then return false end end
   return root.Parent and figures[figure]==data and figure[1].Parent and figure[2].Parent
    and accounts[p]==a and a.inside and p.Character==character and a.lastTravel==visit and livingCharacter(p)
  end
  data.busy=true
  data.label.Text=data.role.." | "..message
  task.spawn(function()
-  local function travel(target)
+  local rotation=CFrame.identity
+  local function pose(pos,phase,working)
+   figure[1].CFrame=CFrame.new(pos)*rotation
+   figure[2].CFrame=CFrame.new(pos+Vector3.new(0,1.75,0))*rotation
+   for i,d in ipairs(data.details) do
+    local angle=0
+    if i<=4 and phase then
+     if working then angle=i<=2 and (-.55+math.sin(phase+i)*.35) or 0
+     else angle=math.sin(phase+(i%2)*math.pi)*.4 end
+    end
+    d.obj.CFrame=CFrame.new(pos+rotation:VectorToWorldSpace(d.offset))*rotation*CFrame.Angles(angle,0,0)
+   end
+  end
+  local function travel(target,checkDemand)
    if not valid() then return false end
-   local duration=math.max(.2,(figure[1].Position-target).Magnitude/7)
-   local info=TweenInfo.new(duration,Enum.EasingStyle.Linear)
-   local body=TweenService:Create(figure[1],info,{Position=target})
-   local head=TweenService:Create(figure[2],info,{Position=target+Vector3.new(0,1.75,0)})
-   body:Play() head:Play()
-   local deadline=os.clock()+duration+1
-   while body.PlaybackState==Enum.PlaybackState.Playing and os.clock()<deadline and valid() do task.wait(.1) end
-   local arrived=valid() and body.PlaybackState==Enum.PlaybackState.Completed
-   if not arrived then body:Cancel() head:Cancel() end
-   return arrived
+   local from=figure[1].Position
+   local delta=target-from
+   local flat=Vector3.new(delta.X,0,delta.Z)
+   if flat.Magnitude>.01 then rotation=CFrame.lookAt(Vector3.zero,flat.Unit) end
+   local duration=math.max(.15,delta.Magnitude/7)
+   local started=os.clock()
+   while valid() and (not checkDemand or not stillNeeded or stillNeeded()) do
+    local elapsed=os.clock()-started
+    local alpha=math.min(1,elapsed/duration)
+    pose(from:Lerp(target,alpha),elapsed*10,false)
+    if alpha>=1 then return true end
+    task.wait(.05)
+   end
+   return false
+  end
+  local function route(target,checkDemand)
+   if data.role=="Server" then
+    local current=figure[1].Position-origin
+    local dest=target-origin
+    if not travel(origin+Vector3.new(0,2,current.Z),checkDemand) then return false end
+    if not travel(origin+Vector3.new(0,2,dest.Z),checkDemand) then return false end
+   end
+   return travel(target,checkDemand)
   end
   local ok,err=pcall(function()
    local target=destination and origin+destination or data.home+Vector3.new(.65,.15,0)
-   if travel(target) then
+   if route(target,true) then
     local untilTime=os.clock()+(workSeconds or .4)
-    while valid() and os.clock()<untilTime do task.wait(.1) end
-    if valid() then
+    while valid() and (not stillNeeded or stillNeeded()) and os.clock()<untilTime do
+     pose(target,os.clock()*8,true) task.wait(.05)
+    end
+    if valid() and (not stillNeeded or stillNeeded()) then
      if complete then complete() publish(p) end
-     travel(data.home)
     end
    end
+   if valid() then route(data.home,false) end
   end)
   if not ok then warn("[Tavern staff] "..tostring(err)) end
   if figures[figure]==data and figure[1].Parent and figure[2].Parent then
    figure[1].Position=data.home
    figure[2].Position=data.home+Vector3.new(0,1.75,0)
+   for _,d in ipairs(data.details) do if d.obj.Parent then d.obj.CFrame=CFrame.new(data.home+d.offset) end end
+   figure[1].CFrame=CFrame.new(data.home) figure[2].CFrame=CFrame.new(data.home+Vector3.new(0,1.75,0))
    data.label.Text=data.role.." | Ready"
   end
   data.busy=false
@@ -138,7 +181,9 @@ task.spawn(function()
         if pending[seatIndex]==order and not order.done and a.stock>0 and not a.prepared[name] then
          a.stock-=1 a.prepared[name]=true a.notice="Cook prepared "..name
         end
-       end,({Ale=1,Bread=2,Stew=3,Roast=4})[name] or 1)
+       end,({Ale=1,Bread=2,Stew=3,Roast=4})[name] or 1,function()
+        return pending[seatIndex]==order and not order.done and a.stock>0 and not a.prepared[name]
+       end)
       end
      end
     end
@@ -147,12 +192,14 @@ task.spawn(function()
      local name=order.name
      if not order.done then
       if a.staff.Server and a.prepared[name] then
-       activity(p,a,a.staff.Server,"Serving "..name,seats[seatIndex] and Vector3.new(seats[seatIndex].X*.65,2,seats[seatIndex].Z),function()
+       activity(p,a,a.staff.Server,"Serving "..name,seats[seatIndex] and Vector3.new(seats[seatIndex].X-math.sign(seats[seatIndex].X)*3.5,2,seats[seatIndex].Z),function()
         if pending[seatIndex]==order and not order.done and a.prepared[name] then
          local before=a.served
          order.finish(p,true)
          if a.served>before then a.prepared[name]=nil end
         end
+       end,.65,function()
+        return pending[seatIndex]==order and not order.done and a.prepared[name]
        end)
        break
       end
