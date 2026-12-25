@@ -134,6 +134,8 @@ local function decoration(name,size,pos,color,material)
  p.CanCollide=false
  p.CanTouch=false
  p.CanQuery=false
+ -- Small decorative pieces need no individual shadow maps.
+ if math.max(size.X,size.Y,size.Z)<=1 then p.CastShadow=false end
  return p
 end
 local brass=Color3.fromRGB(184,137,67)
@@ -155,7 +157,7 @@ end
 for _,x in ipairs({-9,9}) do
  for _,z in ipairs({-2,6}) do
   decoration("Table runner",Vector3.new(1.3,.04,3.2),Vector3.new(x,2.71,z),linen,Enum.Material.Fabric)
-  decoration("Candle base",Vector3.new(.45,.12,.45),Vector3.new(x+1,2.76,z-1),brass,Enum.Material.Metal)
+  decoration("Candle base",Vector3.new(.45,.12,.45),Vector3.new(x+1,2.735,z-1),brass,Enum.Material.Metal)
   local candle=decoration("Table candle",Vector3.new(.22,.65,.22),Vector3.new(x+1,3.12,z-1),Color3.fromRGB(244,223,177),Enum.Material.SmoothPlastic)
   local wick=decoration("Candle flame",Vector3.new(.15,.25,.15),Vector3.new(x+1,3.57,z-1),Color3.fromRGB(255,187,74),Enum.Material.Neon)
   local candleLight=Instance.new("PointLight")
@@ -223,7 +225,7 @@ for _,x in ipairs({-24,-20,20,24}) do
   local bush=decoration("Hedge shrub",Vector3.new(2.5,1.8,2.5),Vector3.new(x,0.4,z),moss:Lerp(grass,sceneryRng:NextNumber(.1,.55)),Enum.Material.Grass)
   bush.Shape=Enum.PartType.Ball
   for _,dx in ipairs({-.8,.8}) do
-   local flower=decoration("Wildflower bloom",Vector3.new(.35,.35,.35),Vector3.new(x+dx,1.3,z+.4),Color3.fromRGB(227,178,95),Enum.Material.SmoothPlastic)
+   local flower=decoration("Wildflower bloom",Vector3.new(.35,.35,.35),Vector3.new(x+dx,1.15,z+.4),Color3.fromRGB(227,178,95),Enum.Material.SmoothPlastic)
    flower.Shape=Enum.PartType.Ball
   end
  end
@@ -270,7 +272,7 @@ for _,x in ipairs({-25,25}) do
   local shrub=decoration("Meadow shrub",Vector3.new(2.4,1.5,2.2),Vector3.new(x,-.1,z),grass:Lerp(Color3.fromRGB(38,74,36),decorRng:NextNumber()),Enum.Material.Grass)
   shrub.Shape=Enum.PartType.Ball
   for i=1,3 do
-   local flower=decoration("Wildflower",Vector3.new(.24,.24,.24),Vector3.new(x+decorRng:NextNumber(-.8,.8),.42,z+decorRng:NextNumber(-.7,.7)),Color3.fromRGB(236,195,95),Enum.Material.SmoothPlastic)
+   local flower=decoration("Wildflower",Vector3.new(.24,.24,.24),Vector3.new(x+decorRng:NextNumber(-.8,.8),.55,z+decorRng:NextNumber(-.7,.7)),Color3.fromRGB(236,195,95),Enum.Material.SmoothPlastic)
    flower.Shape=Enum.PartType.Ball
   end
  end
@@ -296,7 +298,7 @@ end
 for _,x in ipairs({-5,-3,3,5}) do
  decoration("Upper crockery shelf",Vector3.new(1.6,.18,.85),Vector3.new(x,7,-12.1),dark)
  for _,dx in ipairs({-.4,.4}) do
-  local pot=decoration("Glazed crock",Vector3.new(.55,.48,.48),Vector3.new(x+dx,7.36,-12.1),Color3.fromRGB(145,91,61),Enum.Material.SmoothPlastic)
+  local pot=decoration("Glazed crock",Vector3.new(.55,.48,.48),Vector3.new(x+dx,7.365,-12.1),Color3.fromRGB(145,91,61),Enum.Material.SmoothPlastic)
   pot.Shape=Enum.PartType.Cylinder pot.CFrame=CFrame.new(pot.Position)*CFrame.Angles(0,0,math.pi/2)
  end
 end
@@ -334,7 +336,7 @@ end
 -- Handcrafted mug handles and copper-colored rims; no changes to table anchors.
 for _,x in ipairs({-9,9}) do
  for _,z in ipairs({-2,6}) do
-  local rim=decoration("Mug copper rim",Vector3.new(.08,.69,.69),Vector3.new(x,3.36,z),copper,Enum.Material.Metal)
+  local rim=decoration("Mug copper rim",Vector3.new(.08,.69,.69),Vector3.new(x,3.35,z),copper,Enum.Material.Metal)
   rim.Shape=Enum.PartType.Cylinder rim.CFrame=CFrame.new(rim.Position)*CFrame.Angles(0,0,math.pi/2)
   for _,y in ipairs({2.85,3.15}) do
    decoration("Mug handle arm",Vector3.new(.23,.09,.12),Vector3.new(x+.39,y,z),iron,Enum.Material.Metal)
@@ -347,7 +349,7 @@ local landscapeRng=Random.new(505)
 for _,x in ipairs({-34,34}) do
  for _,z in ipairs({-24,12,39}) do
   for i=1,3 do
-   local rock=decoration("Weathered meadow rock",Vector3.new(landscapeRng:NextNumber(1,2.3),landscapeRng:NextNumber(.7,1.4),1.5),Vector3.new(x+landscapeRng:NextNumber(-1.6,1.6),-.7,z+landscapeRng:NextNumber(-1.6,1.6)),stone:Lerp(moss,.25),Enum.Material.Slate)
+   local rock=decoration("Weathered meadow rock",Vector3.new(landscapeRng:NextNumber(1,2.3),landscapeRng:NextNumber(.7,1.4),1.5),Vector3.new(x+landscapeRng:NextNumber(-1.6,1.6),-.95,z+landscapeRng:NextNumber(-1.6,1.6)),stone:Lerp(moss,.25),Enum.Material.Slate)
    rock.Shape=Enum.PartType.Ball
   end
  end
@@ -376,7 +378,7 @@ local function addPatio()
  end
  for _,x in ipairs({-9,9}) do
   decoration("Patio table linen",Vector3.new(1.2,.04,3.5),Vector3.new(x,2.53,27),linen,Enum.Material.Fabric)
-  local lantern=decoration("Patio candle",Vector3.new(.3,.45,.3),Vector3.new(x,2.8,26),Color3.fromRGB(255,185,80),Enum.Material.Neon)
+  local lantern=decoration("Patio candle",Vector3.new(.3,.45,.3),Vector3.new(x,2.725,26),Color3.fromRGB(255,185,80),Enum.Material.Neon)
   local light=Instance.new("PointLight") light.Color=lantern.Color light.Range=7 light.Brightness=.35 light.Parent=lantern
  end
 end
