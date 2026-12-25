@@ -1,0 +1,75 @@
+local M={}
+function M.start(ctx)
+local part,root,origin,seats,rng,wood,stone,dark,iron,counter=ctx.part,ctx.root,ctx.origin,ctx.seats,ctx.rng,ctx.wood,ctx.stone,ctx.dark,ctx.iron,ctx.counter
+local account,publish,nearby,prompt,livingCharacter=ctx.account,ctx.publish,ctx.nearby,ctx.prompt,ctx.livingCharacter
+local accounts,jobs,pending,menu,occupied=ctx.accounts,ctx.jobs,ctx.pending,ctx.menu,ctx.occupied
+local function station(object,item,seconds)
+ prompt(object,"Prepare "..item,item.." station").Triggered:Connect(function(p)
+  local a=account(p)
+  if not a.inside or not nearby(p,object) then return end
+  if a.item~="" then a.notice="Serve your carried order first"
+  elseif a.stock<1 then a.notice="Restock at the supply crate"
+  elseif a.readyAt>0 then a.notice="Preparation in progress"
+  else
+   a.stock-=1 a.readyAt=os.clock()+seconds a.notice="Preparing "..item
+   task.delay(seconds,function()
+    if accounts[p]~=a then return end
+    if a.inside and a.item=="" and nearby(p,object) then a.item=item a.ale=item=="Ale" a.notice=item.." ready"
+    else a.stock+=1 end
+    a.readyAt=0 publish(p)
+   end)
+  end
+  publish(p)
+ end)
+end
+station(counter,"Ale",1)
+local bread=part("Bread board",Vector3.new(3,2.5,2),Vector3.new(-6,1.25,-5),wood)
+station(bread,"Bread",2)
+local stew=part("Stew stove",Vector3.new(3,2.5,2),Vector3.new(6,1.25,-5),iron,Enum.Material.Metal)
+station(stew,"Stew",3)
+local roast=part("Roasting grill",Vector3.new(3,2,2),Vector3.new(10,1,-2),iron,Enum.Material.Metal)
+station(roast,"Roast",4)
+local crate=part("Supply crate",Vector3.new(2,2,2),Vector3.new(12,1,-4),wood)
+prompt(crate,"Restock 12 (5 gold)","Supplies").Triggered:Connect(function(p)
+ local a=account(p)
+ if not a.inside or not nearby(p,crate) then return end
+ if a.gold>=5 and a.stock<=48 then a.gold-=5 a.stock+=12 a.notice="Supplies replenished"
+ elseif a.stock==0 and a.gold+a.cash<5 then a.stock=3 a.notice="Emergency supplies"
+ else a.notice="Need 5 gold and storage space" end
+ publish(p)
+end)
+local box=part("Cashbox",Vector3.new(2,1,1.5),Vector3.new(4,3.8,-9),dark)
+prompt(box,"Collect earnings","Cashbox").Triggered:Connect(function(p)
+ local a=account(p)
+ if not a.inside or not nearby(p,box) then return end
+ a.notice="Collected "..a.cash.." gold" a.gold+=a.cash a.cash=0 publish(p)
+end)
+local discard=part("Return tray",Vector3.new(2,1,2),Vector3.new(-4,1,-5),wood)
+prompt(discard,"Return carried item","Tray").Triggered:Connect(function(p)
+ local a=account(p)
+ if a.inside and nearby(p,discard) and a.item~="" then a.item="" a.ale=false a.stock+=1 a.notice="Item returned to supplies" publish(p) end
+end)
+local build=part("Building ledger",Vector3.new(2,2,2),Vector3.new(-12,1,10),dark)
+prompt(build,"Buy furniture (40 gold)","Building ledger").Triggered:Connect(function(p)
+ local a=account(p)
+ if not a.inside or not nearby(p,build) then return end
+ if not ctx.furniture and a.gold>=40 then
+  a.gold-=40 ctx.furniture=true
+  for _,x in ipairs({-9,9}) do
+   part("Fine bench back",Vector3.new(4,1.5,.3),Vector3.new(x,2.3,10),dark)
+  end
+  a.notice="Fine furniture installed"
+ else a.notice=ctx.furniture and "Furniture already installed" or "Need 40 gold" end
+ for player in pairs(accounts) do publish(player) end
+end)
+local patio=part("Expansion ledger",Vector3.new(2,2,2),Vector3.new(5,1,16),dark)
+prompt(patio,"Build patio (80 gold)","Expansion ledger").Triggered:Connect(function(p)
+ local a=account(p)
+ if not a.inside or not nearby(p,patio) then return end
+ if ctx.expansion==0 and a.gold>=80 then a.gold-=80 ctx.expansion=1 ctx.addPatio() a.notice="Patio opened: two extra guests"
+ else a.notice=ctx.expansion>0 and "Patio already built" or "Need 80 gold" end
+ for player in pairs(accounts) do publish(player) end
+end)
+
+end
+return M
