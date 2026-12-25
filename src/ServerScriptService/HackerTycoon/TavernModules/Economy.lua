@@ -55,13 +55,13 @@ local board=part("Kitchen order board",Vector3.new(2,2,1),Vector3.new(-3,1,-5),d
 board.CanCollide=false
 prompt(board,"Check orders","Kitchen order board").Triggered:Connect(function(p)
  local a=account(p)
- if not a.inside or not nearby(p,board) then return end
+ if not a.inside or not livingCharacter(p) or not nearby(p,board) then return end
  local lines={}
  for _,recipe in ipairs(menu) do
   local n=demand(recipe.name)
   if n>0 then table.insert(lines,recipe.name.." x"..n) end
  end
- a.notice=#lines>0 and table.concat(lines," | ") or "No orders waiting; prepare ahead or restock"
+ a.notice=(#lines>0 and table.concat(lines," | ") or "No orders waiting").." | Stock "..a.stock.." | Cash "..a.cash
  publish(p)
 end)
 local crate=part("Supply crate",Vector3.new(2,2,2),Vector3.new(12,1,-4),wood)
@@ -83,7 +83,7 @@ prompt(box,"Collect earnings","Cashbox").Triggered:Connect(function(p)
  a.notice="Collected "..a.cash.." gold" a.gold+=a.cash a.cash=0 publish(p)
 end)
 local discard=part("Return tray",Vector3.new(2,1,2),Vector3.new(-4,1,-5),wood)
-prompt(discard,"Return carried item","Tray").Triggered:Connect(function(p)
+prompt(discard,"Return or cancel food","Tray").Triggered:Connect(function(p)
  local a=account(p)
  if not a.inside or not livingCharacter(p) or not nearby(p,discard) then return end
  if a.item~="" then a.item="" a.ale=false a.stock+=1 a.notice="Item returned to supplies"
@@ -100,16 +100,16 @@ prompt(build,"Buy furniture (40 gold)","Building ledger").Triggered:Connect(func
   for _,x in ipairs({-9,9}) do
    part("Fine bench back",Vector3.new(4,1.5,.3),Vector3.new(x,2.3,10),dark)
   end
-  a.notice="Fine furniture installed: +3 gold per guest"
- else a.notice=ctx.furniture and "Furniture already installed" or "Need 40 gold" end
+  a.notice="Fine furniture installed: +3 per guest; pays back after 14 orders"
+ else a.notice=ctx.furniture and "Furniture already installed" or ("Furniture: "..math.max(0,40-a.gold).." more gold needed") end
  for player in pairs(accounts) do publish(player) end
 end)
 local patio=part("Expansion ledger",Vector3.new(2,2,2),Vector3.new(5,1,16),dark)
 prompt(patio,"Build patio (80 gold)","Expansion ledger").Triggered:Connect(function(p)
  local a=account(p)
  if not a.inside or not livingCharacter(p) or not nearby(p,patio) then return end
- if ctx.expansion==0 and a.gold>=80 then a.gold-=80 ctx.expansion=1 ctx.addPatio() a.notice="Patio opened: two extra guests"
- else a.notice=ctx.expansion>0 and "Patio already built" or "Need 80 gold" end
+ if ctx.expansion==0 and a.gold>=80 then a.gold-=80 ctx.expansion=1 ctx.addPatio() a.notice="Patio opened: two extra guests; six seats total"
+ else a.notice=ctx.expansion>0 and "Patio already built" or ("Patio: "..math.max(0,80-a.gold).." more gold needed") end
  for player in pairs(accounts) do publish(player) end
 end)
 
