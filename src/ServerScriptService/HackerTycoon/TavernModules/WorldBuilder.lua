@@ -169,6 +169,71 @@ for _,z in ipairs({-8,-4,0,4,8}) do
  decoration("Roadside stone",Vector3.new(1,.35,1.2),Vector3.new(-5,-.52,25+z),stone,Enum.Material.Cobblestone)
  decoration("Roadside stone",Vector3.new(1,.35,1.2),Vector3.new(5,-.52,25+z),stone,Enum.Material.Cobblestone)
 end
+-- Second-pass medieval scenery: visual-only pieces do not change gameplay collision.
+local copper=Color3.fromRGB(161,94,48)
+local moss=Color3.fromRGB(65,92,46)
+local parchment=Color3.fromRGB(229,204,154)
+-- Roof-end trim and carved gable ornament.
+for _,z in ipairs({-13.7,13.7}) do
+ decoration("Gable ridge ornament",Vector3.new(1.1,1.2,.35),Vector3.new(0,18,z),copper,Enum.Material.Metal)
+ for _,x in ipairs({-12,-8,-4,4,8,12}) do
+  local y=10+8*(1-math.abs(x)/16)
+  decoration("Gable carved stud",Vector3.new(.65,.65,.4),Vector3.new(x,y-.8,z),dark)
+ end
+end
+-- Hanging copper-mug emblem, with a frame that does not block the doorway.
+local emblem=decoration("Copper mug emblem",Vector3.new(2.2,2.2,.18),Vector3.new(0,6.9,14.05),copper,Enum.Material.Metal)
+emblem.Shape=Enum.PartType.Cylinder
+emblem.CFrame=CFrame.new(emblem.Position)*CFrame.Angles(math.pi/2,0,0)
+local emblemFace=Instance.new("SurfaceGui")
+emblemFace.Face=Enum.NormalId.Top
+emblemFace.Parent=emblem
+local emblemText=Instance.new("TextLabel")
+emblemText.Size=UDim2.fromScale(1,1)
+emblemText.BackgroundTransparency=1
+emblemText.Text="CM"
+emblemText.TextScaled=true
+emblemText.Font=Enum.Font.Garamond
+emblemText.TextColor3=parchment
+emblemText.Parent=emblemFace
+-- Exterior lanterns flank the entrance rather than crossing its travel path.
+for _,x in ipairs({-5.5,5.5}) do
+ decoration("Entry lantern bracket",Vector3.new(1,.2,.4),Vector3.new(x,7.5,14.1),iron,Enum.Material.Metal)
+ local lantern=decoration("Entry lantern glass",Vector3.new(.75,1.15,.75),Vector3.new(x,6.8,14.4),Color3.fromRGB(255,172,74),Enum.Material.Glass)
+ lantern.Transparency=.2
+ local light=Instance.new("PointLight")
+ light.Color=Color3.fromRGB(255,175,99)
+ light.Brightness=.85
+ light.Range=14
+ light.Shadows=true
+ light.Parent=lantern
+end
+-- Tavern supplies and wall-mounted crockery; keep counter and prompts untouched.
+for _,x in ipairs({-5,-3,3,5}) do
+ decoration("Backbar shelf",Vector3.new(1.5,.16,.85),Vector3.new(x,5,-12.1),dark)
+ for _,offset in ipairs({-.4,.4}) do
+  local bottle=decoration("Backbar bottle",Vector3.new(.3,.9,.3),Vector3.new(x+offset,5.52,-12.1),Color3.fromRGB(76,107,73),Enum.Material.Glass)
+  bottle.Transparency=.25
+  decoration("Bottle stopper",Vector3.new(.18,.2,.18),Vector3.new(x+offset,6.05,-12.1),copper,Enum.Material.Wood)
+ end
+end
+-- Small planting clusters stay outside the building and customer routes.
+for _,x in ipairs({-24,-20,20,24}) do
+ for _,z in ipairs({-11,-3,5,13}) do
+  local bush=decoration("Hedge shrub",Vector3.new(2.5,1.8,2.5),Vector3.new(x,0.4,z),moss:Lerp(grass,rng:NextNumber(.1,.55)),Enum.Material.Grass)
+  bush.Shape=Enum.PartType.Ball
+  for _,dx in ipairs({-.8,.8}) do
+   local flower=decoration("Wildflower bloom",Vector3.new(.35,.35,.35),Vector3.new(x+dx,1.3,z+.4),Color3.fromRGB(227,178,95),Enum.Material.SmoothPlastic)
+   flower.Shape=Enum.PartType.Ball
+  end
+ end
+end
+-- Directional waystones mark the road edges without narrowing the road.
+for _,x in ipairs({-6.3,6.3}) do
+ for _,z in ipairs({21,32,43}) do
+  decoration("Road marker",Vector3.new(.8,1.1,.8),Vector3.new(x,-.05,z),stone,Enum.Material.Cobblestone)
+ end
+end
 local function addPatio()
  for _,x in ipairs({-14,14}) do
   for _,z in ipairs({23,33}) do part("Patio canopy post",Vector3.new(.7,7,.7),Vector3.new(x,3.5,z),dark) end
