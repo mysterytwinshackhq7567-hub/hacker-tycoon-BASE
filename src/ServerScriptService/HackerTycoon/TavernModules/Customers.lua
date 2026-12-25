@@ -15,6 +15,7 @@ local function customer(index)
  local head=part("Adventurer head",Vector3.new(1.5,1.5,1.5),Vector3.new(0,4.25,16),Color3.fromRGB(211,165,120),Enum.Material.SmoothPlastic)
  head.CanCollide=false
  local details={}
+ local accessory=({{"Travel pack",Vector3.new(1.45,1.65,.65),Vector3.new(0,.15,1.25),wood},{"Shoulder guard",Vector3.new(.85,.65,1.1),Vector3.new(-1.25,.85,0),iron},{"Coin satchel",Vector3.new(.7,.85,.65),Vector3.new(1.15,-.65,.45),wood},{"Pilgrim cloak",Vector3.new(1.8,2.3,.25),Vector3.new(0,.1,1.15),dark}})[kind]
  for _,spec in ipairs({
   {"Left boot",Vector3.new(.8,1,.9),Vector3.new(-.55,-1.4,0),dark},
   {"Right boot",Vector3.new(.8,1,.9),Vector3.new(.55,-1.4,0),dark},
@@ -22,7 +23,8 @@ local function customer(index)
   {"Right sleeve",Vector3.new(.65,2,.8),Vector3.new(1.3,0,0),wood},
   {"Hat brim",Vector3.new(2,.25,2),Vector3.new(0,3,0),dark},
   {"Hat crown",Vector3.new(1.3,.7,1.3),Vector3.new(0,3.4,0),dark},
-  {"Belt",Vector3.new(2.1,.3,2.1),Vector3.new(0,-.6,0),dark}
+  {"Belt",Vector3.new(2.1,.3,2.1),Vector3.new(0,-.6,0),dark},
+  accessory
  }) do
   local detailColor=spec[4]
   if spec[1]=="Hat brim" or spec[1]=="Hat crown" then detailColor=({wood,iron,dark,Color3.fromRGB(145,120,80)})[kind] end
@@ -82,7 +84,7 @@ local function customer(index)
  local expired=false
  local deadline=os.clock()+patience
  local owner=ctx.owner and Players:GetPlayerByUserId(ctx.owner)
- if owner and account(owner).staff.Bard then deadline+=30 end
+ if owner and accounts[owner] and accounts[owner].staff.Bard then deadline+=30 end
  local order=menu[rng:NextInteger(1,#menu)]
  local q=prompt(npc,"Serve "..order.name,"Order: "..order.name)
  local entry={name=order.name,done=false}
@@ -90,12 +92,12 @@ local function customer(index)
  local orderLabel=Instance.new("TextLabel") orderLabel.Size=UDim2.fromScale(1,1) orderLabel.BackgroundColor3=dark orderLabel.TextColor3=Color3.fromRGB(255,220,155) orderLabel.TextScaled=true orderLabel.Text=personality.." | "..order.name orderLabel.Parent=orderGui
  local function finish(p,automatic)
   local a=accounts[p]
-  if not a or not alive() or pending[index]~=entry or served or expired or os.clock()>=deadline or not a.inside or not livingCharacter(p) or (not automatic and not nearby(p,npc)) then return end
+  if not a or p.UserId~=ctx.owner or not alive() or pending[index]~=entry or served or expired or os.clock()>=deadline or not a.inside or not livingCharacter(p) or (not automatic and not nearby(p,npc)) then return end
   if not automatic and a.item~=order.name then a.notice="Guest wants "..order.name publish(p) return end
-  served=true entry.done=true q.Enabled=false orderLabel.Text="Thank you! +"..order.price*a.level.." base gold"
+  local reward=order.price*a.level+(ctx.furniture and 3 or 0)+(a.staff.Bard and 5 or 0)
+  served=true entry.done=true q.Enabled=false orderLabel.Text="Thank you! +"..reward.." gold"
   orderLabel.TextColor3=Color3.fromRGB(155,235,155)
   if not automatic then a.ale=false a.item="" end
-  local reward=order.price*a.level+(ctx.furniture and 3 or 0)+(a.staff.Bard and 5 or 0)
   a.reputation+=1
   a.cash+=reward a.served+=1 a.notice="Earned "..reward.." gold; collect at cashbox" publish(p)
  end
@@ -103,6 +105,7 @@ local function customer(index)
  q.Triggered:Connect(function(p) finish(p,false) end)
  while not served and os.clock()<deadline and alive() do
   local remaining=math.max(0,math.ceil(deadline-os.clock()))
+  if not owner or not accounts[owner] or not accounts[owner].inside then break end
   orderLabel.Text=personality.." | "..order.name.."\n"..remaining.."s remaining"
   orderLabel.TextColor3=remaining<=10 and Color3.fromRGB(255,125,100) or Color3.fromRGB(255,220,155)
   task.wait(.5)
