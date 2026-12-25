@@ -20,8 +20,12 @@ local function station(object,item,seconds)
   local a=account(p)
   if not a.inside or not livingCharacter(p) or not nearby(p,object) then return end
   if a.item~="" then a.notice="Serve your carried order first"
-  elseif a.stock<1 then a.notice="Restock at the supply crate"
   elseif a.readyAt>0 then a.notice="Preparation in progress"
+  elseif a.prepared[item] then
+   -- Transfer an existing ingredient from staff storage to manual carry.
+   a.prepared[item]=nil a.item=item a.ale=item=="Ale"
+   a.notice="Collected "..item.." from Cook | "..demand(item).." waiting"
+  elseif a.stock<1 then a.notice="Restock at the supply crate"
   else
    local duration=math.max(.75,seconds/(1+.12*math.max(0,a.level-1)))
    a.stock-=1 a.readyAt=os.clock()+duration a.notice="Preparing "..item.." | "..demand(item).." waiting"
@@ -65,15 +69,18 @@ prompt(board,"Check orders","Kitchen order board").Triggered:Connect(function(p)
  publish(p)
 end)
 local crate=part("Supply crate",Vector3.new(2,2,2),Vector3.new(12,1,-4),wood)
-prompt(crate,"Restock 12 (5 gold)","Supplies").Triggered:Connect(function(p)
+prompt(crate,"Restock up to 12","Supplies").Triggered:Connect(function(p)
  local a=account(p)
  if not a.inside or not livingCharacter(p) or not nearby(p,crate) then return end
- if a.gold>=5 and inventory(a)<=48 then a.gold-=5 a.stock+=12 a.notice="Supplies replenished"
+ local quantity=math.min(12,math.max(0,60-inventory(a)))
+ local cost=math.ceil(quantity*5/12)
+ if quantity>0 and a.gold>=cost then
+  a.gold-=cost a.stock+=quantity a.notice="Purchased "..quantity.." supplies for "..cost.." gold"
  elseif a.stock==0 and a.item=="" and a.readyAt==0 and a.gold+a.cash<5 and (function()
   for name,ready in pairs(a.prepared) do if ready and a.staff.Server and demand(name)>0 then return false end end
   return inventory(a)<60
  end)() then a.stock=math.min(3,60-inventory(a)) a.notice="Emergency supplies"
- else a.notice=a.gold<5 and "Need 5 gold; collect cashbox earnings" or "Storage full (includes prepared food)" end
+ else a.notice=quantity==0 and "Storage full (includes prepared food)" or ("Need "..cost.." gold; collect cashbox earnings") end
  publish(p)
 end)
 local box=part("Cashbox",Vector3.new(2,1,1.5),Vector3.new(4,3.8,-9),dark)
