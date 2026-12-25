@@ -17,3 +17,6 @@ Validation still required in Roblox Studio: full recipe lifecycle including manu
 
 ### Standalone mode contract
 The opt-in mapping creates a true BoolValue `StandaloneMode` beside the bootstrap. Only that explicit flag enables the fixed lobby return at (0,4,0) and the Tavern lobby exit prompt. The bootstrap publishes `TavernStandalone` for the UI owner; the client label still requires a visual-owned change. Character reset and manual entry remain unchanged. No automatic entry, production persistence or default mapping changes. Validate lobby spawn, enter, return, death and reentry in a separate Studio place before claiming runtime readiness.
+
+### Order lifecycle stabilization
+Commit 61140fa invalidates pending entries on owner leave, inside-character reset and disconnect. Customers retain occupied seats until their own cleanup; no seat reuse is forced. Executed independent JS models: 1119 bounded ingredient cancellation cases and 5 order event sequences passed. These are arithmetic/state models, not Luau runtime tests. Gameplay-owned hiring handler still checks only live staff, not restored staffRoles before the first employee tick; route to Gameplay HQ for correction. Existing QA runner is not executed here. Studio acceptance must include rapid exit/reentry, reset/disconnect and restored staff hiring.
