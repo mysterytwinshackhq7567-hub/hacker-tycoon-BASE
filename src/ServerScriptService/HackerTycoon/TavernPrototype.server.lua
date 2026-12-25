@@ -73,13 +73,25 @@ local function leave(p)
  a.inside=false a.ale=false if a.item~="" then a.stock+=1 end a.item="" publish(p)
 end
 -- Entry via chat keeps existing map and spawn behavior unchanged.
+local initialized={}
 local function setup(p)
+ if initialized[p] then return end
+ initialized[p]=true
  p.Chatted:Connect(function(message)
   if message:lower()=="!tavern" and not account(p).inside then enter(p) end
  end)
- p.CharacterAdded:Connect(function() local a=account(p) a.inside=false a.ale=false if a.item~="" then a.stock+=1 end a.item="" publish(p) end)
+ local function resetVisit()
+  local a=accounts[p]
+  if not a then return end
+  a.inside=false a.ale=false
+  if a.item~="" then a.stock+=1 end
+  a.item="" publish(p)
+ end
+ p.CharacterRemoving:Connect(resetVisit)
+ p.CharacterAdded:Connect(resetVisit)
  publish(p)
 end
+Players.PlayerRemoving:Connect(function(p) initialized[p]=nil end)
 Players.PlayerAdded:Connect(setup)
 for _,p in ipairs(Players:GetPlayers()) do setup(p) end
 local remote=Instance.new("RemoteEvent")
