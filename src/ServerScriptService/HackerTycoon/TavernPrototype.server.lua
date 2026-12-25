@@ -40,7 +40,9 @@ local function account(p)
  return a
 end
 local function publish(p)
- local a=account(p)
+ if p.Parent~=Players then return end
+ local a=accounts[p]
+ if not a then return end
  p:SetAttribute("TavernGold",a.gold) p:SetAttribute("TavernServed",a.served)
  p:SetAttribute("TavernInside",a.inside)
  p:SetAttribute("TavernCash",a.cash)
@@ -69,6 +71,7 @@ local function livingCharacter(p)
  if c and h and h.Health>0 and r then return c,r end
 end
 local function enter(p)
+ if p.Parent~=Players then return end
  local a=account(p)
  local c,r=livingCharacter(p)
  if not c or a.inside then return end
@@ -89,6 +92,7 @@ local function cancelPreparation(a)
  if a.readyAt>0 then a.readyAt=0 a.stock+=1 end
 end
 local function leave(p)
+ if p.Parent~=Players then return end
  local a=account(p)
  local c,r=livingCharacter(p)
  if not c or not a.inside or not a.returnTo then return end
@@ -121,7 +125,18 @@ local function setup(p)
  p.CharacterRemoving:Connect(resetVisit)
  p.CharacterAdded:Connect(resetVisit)
  p:SetAttribute("TavernStandalone",standalone==true)
+ account(p)
  publish(p)
+ if standalone then
+  local function firstEntry(character)
+   task.spawn(function()
+    character:WaitForChild("HumanoidRootPart",10)
+    if initialized[p] and p.Parent==Players and p.Character==character and accounts[p] and not accounts[p].returnTo then enter(p) end
+   end)
+  end
+  p.CharacterAdded:Connect(firstEntry)
+  if p.Character then firstEntry(p.Character) end
+ end
 end
 Players.PlayerRemoving:Connect(function(p)
  if ctx.owner==p.UserId then invalidateOrders() end
