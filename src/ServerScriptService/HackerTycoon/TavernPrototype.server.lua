@@ -190,14 +190,14 @@ local function leave(p)
  c:PivotTo(a.returnTo)
  r.AssemblyLinearVelocity=Vector3.zero
  r.AssemblyAngularVelocity=Vector3.zero
- a.inside=false a.ale=false a.item="" publish(p)
+ a.inside=false a.ale=false if a.item~="" then a.stock+=1 end a.item="" publish(p)
 end
 -- Entry via chat keeps existing map and spawn behavior unchanged.
 local function setup(p)
  p.Chatted:Connect(function(message)
   if message:lower()=="!tavern" and not account(p).inside then enter(p) end
  end)
- p.CharacterAdded:Connect(function() account(p).inside=false account(p).ale=false account(p).item="" publish(p) end)
+ p.CharacterAdded:Connect(function() local a=account(p) a.inside=false a.ale=false if a.item~="" then a.stock+=1 end a.item="" publish(p) end)
  publish(p)
 end
 Players.PlayerAdded:Connect(setup)
@@ -219,12 +219,12 @@ local function station(object,item,seconds)
   if not a.inside or not nearby(p,object) then return end
   if a.item~="" then a.notice="Serve your carried order first"
   elseif a.stock<1 then a.notice="Restock at the supply crate"
-  elseif os.clock()<a.readyAt then a.notice="Preparation in progress"
+  elseif a.readyAt>0 then a.notice="Preparation in progress"
   else
    a.stock-=1 a.readyAt=os.clock()+seconds a.notice="Preparing "..item
    task.delay(seconds,function()
     if accounts[p]~=a then return end
-    if a.inside and a.item=="" then a.item=item a.ale=item=="Ale" a.notice=item.." ready"
+    if a.inside and a.item=="" and nearby(p,object) then a.item=item a.ale=item=="Ale" a.notice=item.." ready"
     else a.stock+=1 end
     a.readyAt=0 publish(p)
    end)
@@ -322,7 +322,7 @@ local function customer(index)
   end
   t:Play() h:Play() t.Completed:Wait()
  end
- move(Vector3.new(0,2, seats[index].Z)) move(seats[index])
+ move(Vector3.new(0,2,seats[index].Z)) move(seats[index])
  local served=false
  local order=menu[rng:NextInteger(1,#menu)]
  local q=prompt(npc,"Serve "..order.name,"Order: "..order.name)
