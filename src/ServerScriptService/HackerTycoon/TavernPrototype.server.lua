@@ -3,6 +3,8 @@ local RunService = game:GetService("RunService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 if not RunService:IsStudio() then return end
+local standalone=script.Parent:FindFirstChild("StandaloneMode")
+standalone=standalone and standalone:IsA("BoolValue") and standalone.Value==true
 local modules=script.Parent:WaitForChild("TavernModules")
 local ctx=require(modules.WorldBuilder).build()
 local part,origin,stone=ctx.part,ctx.origin,ctx.stone
@@ -73,7 +75,7 @@ local function enter(p)
  if ctx.owner and ctx.owner~=p.UserId then a.notice="Tavern occupied by another player" publish(p) return end
  ctx.owner=p.UserId
  a.lastTravel=os.clock()
- a.returnTo=c:GetPivot()
+ a.returnTo=standalone and CFrame.new(0,4,0) or c:GetPivot()
  c:PivotTo(CFrame.new(origin+Vector3.new(0,4,10)))
  r.AssemblyLinearVelocity=Vector3.zero
  r.AssemblyAngularVelocity=Vector3.zero
@@ -112,6 +114,7 @@ local function setup(p)
  end
  p.CharacterRemoving:Connect(resetVisit)
  p.CharacterAdded:Connect(resetVisit)
+ p:SetAttribute("TavernStandalone",standalone==true)
  publish(p)
 end
 Players.PlayerRemoving:Connect(function(p) initialized[p]=nil end)
@@ -128,7 +131,7 @@ remote.OnServerEvent:Connect(function(p,action)
 end)
 remote.Parent=ReplicatedStorage
 local exit=part("Exit",Vector3.new(3,1,3),Vector3.new(0,.5,17),stone)
-prompt(exit,"Return","Hacker Tycoon").Triggered:Connect(function(p)
+prompt(exit,"Return",standalone and "Tavern lobby" or "Hacker Tycoon").Triggered:Connect(function(p)
  local a=account(p)
  if a.inside and nearby(p,exit) and a.returnTo and p.Character then
   leave(p)
