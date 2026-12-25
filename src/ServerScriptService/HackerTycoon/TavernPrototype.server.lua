@@ -63,6 +63,9 @@ local function enter(p)
  r.AssemblyAngularVelocity=Vector3.zero
  a.inside=true publish(p)
 end
+local function cancelPreparation(a)
+ if a.readyAt>0 then a.readyAt=0 a.stock+=1 end
+end
 local function leave(p)
  local a=account(p)
  local c,r=livingCharacter(p)
@@ -70,6 +73,7 @@ local function leave(p)
  c:PivotTo(a.returnTo)
  r.AssemblyLinearVelocity=Vector3.zero
  r.AssemblyAngularVelocity=Vector3.zero
+ cancelPreparation(a)
  a.inside=false a.ale=false if a.item~="" then a.stock+=1 end a.item="" publish(p)
 end
 -- Entry via chat keeps existing map and spawn behavior unchanged.
@@ -83,6 +87,7 @@ local function setup(p)
  local function resetVisit()
   local a=accounts[p]
   if not a then return end
+  cancelPreparation(a)
   a.inside=false a.ale=false
   if a.item~="" then a.stock+=1 end
   a.item="" publish(p)
