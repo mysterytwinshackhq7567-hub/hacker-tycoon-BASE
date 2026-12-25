@@ -234,6 +234,49 @@ for _,x in ipairs({-6.3,6.3}) do
   decoration("Road marker",Vector3.new(.8,1.1,.8),Vector3.new(x,-.05,z),stone,Enum.Material.Cobblestone)
  end
 end
+-- Second-pass decorative detailing; separate RNG preserves gameplay randomness.
+local decorRng=Random.new(271)
+local burgundy=Color3.fromRGB(112,43,37)
+for _,z in ipairs({-13.65,13.65}) do
+ for _,side in ipairs({-1,1}) do
+  local a=Vector3.new(side*16,10,z)
+  local b=Vector3.new(0,18,z)
+  local trim=decoration("Gable rake trim",Vector3.new(.42,(b-a).Magnitude,.42),(a+b)/2,dark)
+  trim.CFrame=CFrame.lookAt(origin+(a+b)/2,origin+b)*CFrame.Angles(math.pi/2,0,0)
+ end
+ decoration("Gable king post",Vector3.new(.55,7.5,.45),Vector3.new(0,13.75,z),dark)
+end
+for _,x in ipairs({-5,5}) do
+ decoration("Entrance pilaster",Vector3.new(.55,7,.55),Vector3.new(x,3.5,13.7),dark)
+ decoration("Entrance lantern bracket",Vector3.new(.25,.25,1.1),Vector3.new(x,5.5,14.2),iron,Enum.Material.Metal)
+ local lampPart=decoration("Entrance lantern glass",Vector3.new(.65,1,.65),Vector3.new(x,5,14.65),Color3.fromRGB(255,180,80),Enum.Material.Neon)
+ decoration("Entrance lantern cap",Vector3.new(.85,.2,.85),Vector3.new(x,5.6,14.65),iron,Enum.Material.Metal)
+ local light=Instance.new("PointLight") light.Color=lampPart.Color light.Range=12 light.Brightness=.9 light.Parent=lampPart
+end
+for _,x in ipairs({-11,11}) do
+ decoration("Heraldic banner",Vector3.new(2.2,3.6,.08),Vector3.new(x,6.5,13.8),burgundy,Enum.Material.Fabric)
+ decoration("Banner gold stripe",Vector3.new(.2,3.4,.09),Vector3.new(x,6.5,13.86),brass,Enum.Material.Fabric)
+ decoration("Banner rod",Vector3.new(2.7,.16,.16),Vector3.new(x,8.35,13.8),dark)
+end
+for _,x in ipairs({-9,9}) do
+ for _,z in ipairs({-2,6}) do
+  for _,dx in ipairs({-1.15,1.15}) do
+   local plate=decoration("Earthenware plate",Vector3.new(.12,.85,.85),Vector3.new(x+dx,2.74,z+.85),Color3.fromRGB(170,132,92),Enum.Material.SmoothPlastic)
+   plate.Shape=Enum.PartType.Cylinder plate.CFrame=CFrame.new(plate.Position)*CFrame.Angles(0,0,math.pi/2)
+  end
+  decoration("Bench edge trim",Vector3.new(3.8,.15,.1),Vector3.new(x,1.52,z+3.78),dark)
+ end
+end
+for _,x in ipairs({-25,25}) do
+ for _,z in ipairs({-15,-5,5,15,25,35}) do
+  local shrub=decoration("Meadow shrub",Vector3.new(2.4,1.5,2.2),Vector3.new(x,-.35,z),grass:Lerp(Color3.fromRGB(38,74,36),decorRng:NextNumber()),Enum.Material.Grass)
+  shrub.Shape=Enum.PartType.Ball
+  for i=1,3 do
+   local flower=decoration("Wildflower",Vector3.new(.24,.24,.24),Vector3.new(x+decorRng:NextNumber(-.8,.8),.42,z+decorRng:NextNumber(-.7,.7)),Color3.fromRGB(236,195,95),Enum.Material.SmoothPlastic)
+   flower.Shape=Enum.PartType.Ball
+  end
+ end
+end
 local function addPatio()
  for _,x in ipairs({-14,14}) do
   for _,z in ipairs({23,33}) do part("Patio canopy post",Vector3.new(.7,7,.7),Vector3.new(x,3.5,z),dark) end
