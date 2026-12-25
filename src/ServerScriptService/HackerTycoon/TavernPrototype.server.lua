@@ -23,6 +23,7 @@ local iron=Color3.fromRGB(52,48,43)
 local rng=Random.new(42)
 part("Meadow",Vector3.new(100,2,100),Vector3.new(0,-2,0),grass,Enum.Material.Grass)
 part("Foundation",Vector3.new(40,1,40),Vector3.new(0,-.5,0),stone,Enum.Material.Cobblestone)
+part("Staff courtyard",Vector3.new(5,.5,24),Vector3.new(-18,.1,2),stone,Enum.Material.Cobblestone)
 part("Road",Vector3.new(8,.2,30),Vector3.new(0,-.8,35),stone,Enum.Material.Cobblestone)
 for i=0,15 do
  part("Floorboard",Vector3.new(1.98,.5,26),Vector3.new(-15+i*2,.25,0),wood:Lerp(dark,rng:NextNumber(0,.25)))
@@ -136,8 +137,10 @@ local function prompt(p,action,object)
 end
 local accounts={}
 local expansion=0
+local jobs={{"Cook",45},{"Server",65},{"Bard",90},{"Quartermaster",110},{"Manager",150}}
+local pending={}
 local furniture=false
-local menu={{name="Ale",price=10},{name="Bread",price=15},{name="Stew",price=22}}
+local menu={{name="Ale",price=10},{name="Bread",price=15},{name="Stew",price=22},{name="Roast",price=30}}
 local function addPatio()
  part("Patio floor",Vector3.new(30,1,14),Vector3.new(0,-.5,28),stone,Enum.Material.Cobblestone)
  for _,x in ipairs({-9,9}) do
@@ -147,7 +150,7 @@ local function addPatio()
  end
 end
 local function account(p)
- if not accounts[p] then accounts[p]={gold=0,served=0,level=1,ale=false,inside=false,cash=0,stock=12,item="",readyAt=0,notice="Welcome to the Copper Mug"} end
+ if not accounts[p] then accounts[p]={gold=0,served=0,level=1,ale=false,inside=false,cash=0,stock=12,item="",readyAt=0,notice="Welcome to the Copper Mug",staff={},reputation=0,prepared={}} end
  return accounts[p]
 end
 local function publish(p)
@@ -155,6 +158,10 @@ local function publish(p)
  p:SetAttribute("TavernGold",a.gold) p:SetAttribute("TavernServed",a.served)
  p:SetAttribute("TavernInside",a.inside)
  p:SetAttribute("TavernCash",a.cash)
+ local names={}
+ for _,job in ipairs(jobs) do if a.staff[job[1]] then table.insert(names,job[1]) end end
+ p:SetAttribute("TavernStaff",table.concat(names,", "))
+ p:SetAttribute("TavernReputation",a.reputation)
  p:SetAttribute("TavernStock",a.stock)
  p:SetAttribute("TavernItem",a.item)
  p:SetAttribute("TavernNotice",a.notice)
@@ -237,6 +244,8 @@ local bread=part("Bread board",Vector3.new(3,2.5,2),Vector3.new(-6,1.25,-5),wood
 station(bread,"Bread",2)
 local stew=part("Stew stove",Vector3.new(3,2.5,2),Vector3.new(6,1.25,-5),iron,Enum.Material.Metal)
 station(stew,"Stew",3)
+local roast=part("Roasting grill",Vector3.new(3,2,2),Vector3.new(10,1,-2),iron,Enum.Material.Metal)
+station(roast,"Roast",4)
 local crate=part("Supply crate",Vector3.new(2,2,2),Vector3.new(12,1,-4),wood)
 prompt(crate,"Restock 12 (5 gold)","Supplies").Triggered:Connect(function(p)
  local a=account(p)
@@ -293,6 +302,57 @@ prompt(upgrade,"Upgrade (30 x level gold)","Better ale").Triggered:Connect(funct
  end
 end)
 local occupied={}
+local function staffFigure(role,i,p)
+ local pos=Vector3.new(-18,1.5,-10+i*4)
+ local body=part(role,Vector3.new(1.5,2.5,1),pos,Color3.fromRGB(90,70,130))
+ body.CanCollide=false body:SetAttribute("StaffOwner",p.UserId)
+ local head=part(role.." head",Vector3.new(1,1,1),pos+Vector3.new(0,1.75,0),Color3.fromRGB(210,170,125))
+ head.CanCollide=false head:SetAttribute("StaffOwner",p.UserId)
+ local gui=Instance.new("BillboardGui") gui.Size=UDim2.fromOffset(150,35) gui.StudsOffset=Vector3.new(0,2,0) gui.AlwaysOnTop=true gui.Parent=head
+ local label=Instance.new("TextLabel") label.Size=UDim2.fromScale(1,1) label.BackgroundTransparency=1 label.TextColor3=Color3.new(1,1,1) label.TextScaled=true label.Text=role.." | "..p.DisplayName label.Parent=gui
+ return {body,head}
+end
+for i,job in ipairs(jobs) do
+ local role,cost=job[1],job[2]
+ local desk=part(role.." hiring post",Vector3.new(1.5,2,1.5),Vector3.new(-18,1,-10+i*4),dark)
+ prompt(desk,"Hire "..role.." ("..cost.." gold)","Staff courtyard").Triggered:Connect(function(p)
+  local a=account(p)
+  if not a.inside or not nearby(p,desk) then return end
+  if a.staff[role] then a.notice=role.." already hired"
+  elseif a.gold<cost then a.notice="Need "..cost.." gold"
+  else a.gold-=cost a.staff[role]=staffFigure(role,i,p) a.notice=role.." hired" end
+  publish(p)
+ end)
+end
+Players.PlayerRemoving:Connect(function(p)
+ for _,obj in ipairs(root:GetChildren()) do
+  if obj:GetAttribute("StaffOwner")==p.UserId then obj:Destroy() end
+ end
+end)
+task.spawn(function()
+ while root.Parent do
+  task.wait(4)
+  for p,a in pairs(accounts) do
+   if a.inside and livingCharacter(p) then
+    if a.staff.Manager and a.cash>0 then a.gold+=a.cash a.cash=0 end
+    if a.staff.Quartermaster and a.stock<=3 and a.gold>=5 then a.gold-=5 a.stock+=12 end
+    for _,order in pairs(pending) do
+     if not order.done then
+      if a.staff.Cook and a.stock>0 and not a.prepared[order.name] then
+       a.stock-=1 a.prepared[order.name]=true a.notice="Cook prepared "..order.name
+      end
+      if a.staff.Server and a.prepared[order.name] then
+       a.prepared[order.name]=nil
+       order.finish(p,true)
+       break
+      end
+     end
+    end
+    publish(p)
+   end
+  end
+ end
+end)
 local function customer(index)
  occupied[index]=true
  local npc=part("Adventurer",Vector3.new(2,3,2),Vector3.new(0,2,16),({Color3.fromRGB(60,100,70),Color3.fromRGB(110,55,45),Color3.fromRGB(55,75,110),Color3.fromRGB(125,100,55)})[(index-1)%4+1],Enum.Material.SmoothPlastic)
@@ -326,16 +386,22 @@ local function customer(index)
  local served=false
  local order=menu[rng:NextInteger(1,#menu)]
  local q=prompt(npc,"Serve "..order.name,"Order: "..order.name)
- q.Triggered:Connect(function(p)
+ local entry={name=order.name,done=false}
+ local function finish(p,automatic)
   local a=account(p)
-  if served or not a.inside or not nearby(p,npc) then return end
-  if a.item~=order.name then a.notice="Guest wants "..order.name publish(p) return end
-  served=true q.Enabled=false a.ale=false a.item=""
-  local reward=order.price*a.level+(furniture and 3 or 0)
+  if served or not a.inside or not livingCharacter(p) or (not automatic and not nearby(p,npc)) then return end
+  if not automatic and a.item~=order.name then a.notice="Guest wants "..order.name publish(p) return end
+  served=true entry.done=true q.Enabled=false
+  if not automatic then a.ale=false a.item="" end
+  local reward=order.price*a.level+(furniture and 3 or 0)+(a.staff.Bard and 5 or 0)
+  a.reputation+=1
   a.cash+=reward a.served+=1 a.notice="Earned "..reward.." gold; collect at cashbox" publish(p)
- end)
+ end
+ entry.finish=finish pending[index]=entry
+ q.Triggered:Connect(function(p) finish(p,false) end)
  local deadline=os.clock()+60
  repeat task.wait(.5) until served or os.clock()>=deadline
+ entry.done=true pending[index]=nil
  q:Destroy()
  move(Vector3.new(0,2,seats[index].Z)) move(Vector3.new(0,2,16))
  npc:Destroy() head:Destroy() for _,d in ipairs(details) do d.part:Destroy() end occupied[index]=nil
@@ -347,7 +413,7 @@ task.spawn(function()
   if active then
    for i=1,#seats do if not occupied[i] then occupied[i]=true task.spawn(customer,i) break end end
   end
-  task.wait(8)
+  task.wait(6)
  end
 end)
 print("[TavernPrototype] Studio-only prototype ready. Chat !tavern to enter.")
