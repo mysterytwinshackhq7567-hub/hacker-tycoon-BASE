@@ -5,84 +5,114 @@ local gui=Instance.new("ScreenGui")
 gui.Name="TavernPrototypeHUD"
 gui.ResetOnSpawn=false
 gui.Parent=p:WaitForChild("PlayerGui")
-local label=Instance.new("TextLabel")
-label.Size=UDim2.fromOffset(390,210)
-label.Position=UDim2.new(0,12,1,-222)
-label.BackgroundColor3=Color3.fromRGB(45,30,20)
-label.TextColor3=Color3.fromRGB(255,220,155)
-label.TextSize=17
-label.TextWrapped=true
-label.Font=Enum.Font.GothamMedium
-label.Parent=gui
-local labelCorner=Instance.new("UICorner")
-labelCorner.CornerRadius=UDim.new(0,10)
-labelCorner.Parent=label
-local border=Instance.new("UIStroke")
-border.Color=Color3.fromRGB(170,126,69)
-border.Thickness=2
-border.Parent=label
-local padding=Instance.new("UIPadding")
-padding.PaddingLeft=UDim.new(0,14)
-padding.PaddingRight=UDim.new(0,14)
-padding.PaddingTop=UDim.new(0,10)
-padding.PaddingBottom=UDim.new(0,10)
-padding.Parent=label
-label.TextXAlignment=Enum.TextXAlignment.Left
-label.TextYAlignment=Enum.TextYAlignment.Center
-local sizeLimit=Instance.new("UISizeConstraint")
-sizeLimit.MinSize=Vector2.new(250,180)
-sizeLimit.Parent=label
-local scale=Instance.new("UIScale")
-scale.Parent=label
-local camera=workspace.CurrentCamera
-local function fitHUD()
- local viewport=(workspace.CurrentCamera and workspace.CurrentCamera.ViewportSize) or Vector2.new(1280,720)
- scale.Scale=math.clamp(viewport.X/950,.72,1)
+local ink=Color3.fromRGB(40,27,20)
+local panel=Color3.fromRGB(58,39,28)
+local gold=Color3.fromRGB(224,177,91)
+local cream=Color3.fromRGB(255,234,195)
+local muted=Color3.fromRGB(206,184,151)
+local function frame(parent,name,x,y,w,h,color)
+ local f=Instance.new("Frame")
+ f.Name=name f.Position=UDim2.fromOffset(x,y) f.Size=UDim2.fromOffset(w,h)
+ f.BackgroundColor3=color f.BorderSizePixel=0 f.Parent=parent
+ local c=Instance.new("UICorner") c.CornerRadius=UDim.new(0,6) c.Parent=f
+ return f
 end
-fitHUD()
-workspace:GetPropertyChangedSignal("CurrentCamera"):Connect(fitHUD)
-
+local function text(parent,name,x,y,w,h,size,color,font)
+ local t=Instance.new("TextLabel")
+ t.Name=name t.Position=UDim2.fromOffset(x,y) t.Size=UDim2.fromOffset(w,h)
+ t.BackgroundTransparency=1 t.TextColor3=color t.TextSize=size t.Font=font or Enum.Font.GothamMedium
+ t.TextXAlignment=Enum.TextXAlignment.Left t.TextWrapped=true t.TextScaled=true t.Parent=parent
+ local limit=Instance.new("UITextSizeConstraint") limit.MinTextSize=10 limit.MaxTextSize=size limit.Parent=t
+ return t
+end
+local hud=frame(gui,"InnkeeperLedger",12,0,340,326,ink)
+hud.AnchorPoint=Vector2.new(0,1)
+hud.Position=UDim2.new(0,12,1,-12)
+local border=Instance.new("UIStroke") border.Color=gold border.Thickness=1.5 border.Parent=hud
+local scale=Instance.new("UIScale") scale.Parent=hud
+local heading=text(hud,"Heading",12,6,316,30,25,gold,Enum.Font.Garamond)
+heading.Text="THE COPPER MUG"
+local level=text(hud,"Level",12,35,316,20,13,muted)
+local function metric(name,x,y,w)
+ local f=frame(hud,name,x,y,w,48,panel)
+ local label=text(f,"Caption",8,2,w-16,17,11,muted) label.Text=name
+ return text(f,"Value",8,18,w-16,28,20,cream,Enum.Font.GothamBold)
+end
+local wallet=metric("GOLD",12,60,154)
+local cash=metric("CASHBOX",174,60,154)
+local stock=metric("SUPPLIES",12,114,100)
+local served=metric("SERVED",120,114,100)
+local rep=metric("REPUTATION",228,114,100)
+local order=text(hud,"Order",12,168,316,24,15,cream)
+local upgrades=text(hud,"Upgrades",12,193,316,22,13,muted)
+local function scrollText(name,y,h,size,color)
+ local scroll=Instance.new("ScrollingFrame")
+ scroll.Name=name.."Scroll" scroll.Position=UDim2.fromOffset(12,y) scroll.Size=UDim2.fromOffset(316,h)
+ scroll.BackgroundTransparency=1 scroll.BorderSizePixel=0 scroll.ScrollBarThickness=4
+ scroll.ScrollingDirection=Enum.ScrollingDirection.Y scroll.AutomaticCanvasSize=Enum.AutomaticSize.Y
+ scroll.CanvasSize=UDim2.fromOffset(0,0) scroll.Parent=hud
+ local t=text(scroll,name,0,0,306,h,size,color)
+ t.TextScaled=false t.AutomaticSize=Enum.AutomaticSize.Y t.TextYAlignment=Enum.TextYAlignment.Top
+ return t
+end
+local staff=scrollText("Staff",216,40,13,cream)
+local notice=scrollText("Notice",260,56,14,gold)
 local remote=game:GetService("ReplicatedStorage"):WaitForChild("TavernPrototypeTravel",15)
 local button=Instance.new("TextButton")
-button.Size=UDim2.fromOffset(240,48)
-button.Position=UDim2.new(.5,-120,0,80)
-button.BackgroundColor3=Color3.fromRGB(105,66,34)
-button.TextColor3=Color3.fromRGB(255,232,180)
-button.Font=Enum.Font.GothamBold
-button.TextSize=20
+button.Name="TavernTravel" button.AnchorPoint=Vector2.new(.5,0)
+button.Position=UDim2.new(.5,0,0,80) button.Size=UDim2.fromOffset(240,48)
+button.TextColor3=cream button.Font=Enum.Font.GothamBold button.TextSize=16
 button.Parent=gui
-local buttonStroke=Instance.new("UIStroke")
-buttonStroke.Color=Color3.fromRGB(216,164,91)
-buttonStroke.Thickness=2
-buttonStroke.Parent=button
-local hint=Instance.new("TextLabel")
-hint.Name="TavernOnboarding"
-hint.AnchorPoint=Vector2.new(.5,0)
-hint.Position=UDim2.new(.5,0,0,138)
-hint.Size=UDim2.new(.9,0,0,56)
-hint.BackgroundColor3=Color3.fromRGB(40,27,19)
-hint.BackgroundTransparency=.12
-hint.TextColor3=Color3.fromRGB(255,222,166)
-hint.Font=Enum.Font.Garamond
-hint.TextSize=18
-hint.TextWrapped=true
-hint.Parent=gui
-local hintCorner=Instance.new("UICorner")
-hintCorner.CornerRadius=UDim.new(0,8)
-hintCorner.Parent=hint
-
 local corner=Instance.new("UICorner") corner.CornerRadius=UDim.new(0,8) corner.Parent=button
+local stroke=Instance.new("UIStroke") stroke.Color=gold stroke.Thickness=1.5 stroke.Parent=button
+local hint=frame(gui,"TavernOnboarding",0,138,420,52,ink)
+hint.AnchorPoint=Vector2.new(.5,0) hint.Position=UDim2.new(.5,0,0,138)
+local hintText=text(hint,"Guide",8,2,404,48,15,cream,Enum.Font.Garamond)
+hintText.TextXAlignment=Enum.TextXAlignment.Center
+local cameraConnection
+local function fitHUD()
+ local v=workspace.CurrentCamera and workspace.CurrentCamera.ViewportSize or Vector2.new(1280,720)
+ local top=v.Y<500 and 120 or 200
+ scale.Scale=math.max(.1,math.min(1,(v.X-24)/340,(v.Y-top-24)/326))
+ button.Size=UDim2.fromOffset(math.min(240,math.max(80,v.X-24)),48)
+ hint.Size=UDim2.fromOffset(math.min(420,v.X-24),52)
+ hintText.Size=UDim2.new(1,-16,1,-4)
+ button.Position=UDim2.new(.5,0,0,v.Y<500 and 8 or 80)
+ hint.Position=UDim2.new(.5,0,0,v.Y<500 and 62 or 138)
+end
+local function bindCamera()
+ if cameraConnection then cameraConnection:Disconnect() end
+ local camera=workspace.CurrentCamera
+ if camera then cameraConnection=camera:GetPropertyChangedSignal("ViewportSize"):Connect(fitHUD) end
+ fitHUD()
+end
+workspace:GetPropertyChangedSignal("CurrentCamera"):Connect(bindCamera)
+bindCamera()
 button.Activated:Connect(function()
  if remote then remote:FireServer(p:GetAttribute("TavernInside") and "return" or "enter") end
 end)
 local function update()
- button.Text=not remote and "Tavern unavailable" or (p:GetAttribute("TavernInside") and "Return to Hacker Tycoon" or "Enter Tavern")
  local inside=p:GetAttribute("TavernInside")==true
- label.Visible=inside
- hint.Visible=inside
- hint.Text=(p:GetAttribute("TavernServed") or 0)==0 and "WELCOME, INNKEEPER  •  Prepare an order, serve a guest, then collect your earnings." or "TAVERN GUIDE  •  Restock supplies, improve furniture, hire staff and expand your patio."
+ button.Text=not remote and "Tavern unavailable" or (inside and "Return to Hacker Tycoon" or "Enter Tavern")
  button.BackgroundColor3=inside and Color3.fromRGB(91,53,39) or Color3.fromRGB(105,66,34)
- label.Text=string.format("THE COPPER MUG\nGold: %d | Cashbox: %d | Level: %d\nServed: %d | Supplies: %d | Holding: %s\nFurniture: %s | Patio: %s\n%s\nReputation: %d | Staff: %s",p:GetAttribute("TavernGold") or 0,p:GetAttribute("TavernCash") or 0,p:GetAttribute("TavernLevel") or 1,p:GetAttribute("TavernServed") or 0,p:GetAttribute("TavernStock") or 0,p:GetAttribute("TavernItem")~="" and (p:GetAttribute("TavernItem") or "None") or "None",p:GetAttribute("TavernFurniture") and "Fine" or "Basic",(p:GetAttribute("TavernExpansion") or 0)>0 and "Open" or "Locked",p:GetAttribute("TavernNotice") or "Prepare an order",p:GetAttribute("TavernReputation") or 0,p:GetAttribute("TavernStaff") or "")
+ hud.Visible=inside hint.Visible=inside
+ local count=p:GetAttribute("TavernServed") or 0
+ level.Text="INNKEEPER LEDGER  |  LEVEL "..tostring(p:GetAttribute("TavernLevel") or 1)
+ wallet.Text=tostring(p:GetAttribute("TavernGold") or 0)
+ cash.Text=tostring(p:GetAttribute("TavernCash") or 0)
+ stock.Text=tostring(p:GetAttribute("TavernStock") or 0)
+ served.Text=tostring(count)
+ rep.Text=tostring(p:GetAttribute("TavernReputation") or 0)
+ local item=p:GetAttribute("TavernItem")
+ order.Text="Holding: "..((item and item~="") and item or "None")
+ upgrades.Text="Furniture: "..(p:GetAttribute("TavernFurniture") and "Fine" or "Basic").."  |  Patio: "..((p:GetAttribute("TavernExpansion") or 0)>0 and "Open" or "Locked")
+ local crew=p:GetAttribute("TavernStaff") or ""
+ local staffMessage="Staff: "..(crew~="" and crew or "None hired")
+ if staff.Text~=staffMessage then staff.Text=staffMessage staff.Parent.CanvasPosition=Vector2.zero end
+ local message=p:GetAttribute("TavernNotice") or "Prepare an order"
+ if notice.Text~=message then notice.Text=message notice.Parent.CanvasPosition=Vector2.zero end
+ notice.TextColor3=(p:GetAttribute("TavernStock") or 0)<=0 and Color3.fromRGB(255,184,125) or gold
+ hintText.Text=count==0 and "Welcome, innkeeper! Prepare an order, serve a guest, then collect your earnings." or "Restock supplies, improve furniture, hire staff and expand your patio."
 end
 for _,key in ipairs({"TavernGold","TavernServed","TavernLevel","TavernHasAle","TavernInside","TavernCash","TavernStock","TavernItem","TavernNotice","TavernFurniture","TavernExpansion","TavernReputation","TavernStaff"}) do p:GetAttributeChangedSignal(key):Connect(update) end
 update()
