@@ -193,8 +193,8 @@ local function enter(p)
  local a=account(p)
  local c,r=livingCharacter(p)
  if not c or a.inside then return end
- if owner and owner~=p then a.notice="Tavern occupied by another player" publish(p) return end
- owner=p
+ if owner and owner~=p.UserId then a.notice="Tavern occupied by another player" publish(p) return end
+ owner=p.UserId
  a.returnTo=c:GetPivot()
  c:PivotTo(CFrame.new(origin+Vector3.new(0,4,10)))
  r.AssemblyLinearVelocity=Vector3.zero
@@ -221,8 +221,8 @@ end
 Players.PlayerAdded:Connect(setup)
 Players.PlayerRemoving:Connect(function(p)
  local a=accounts[p]
- if a then savedSession[p.UserId]={gold=a.gold,cash=a.cash,stock=a.stock+(a.item~="" and 1 or 0)+(a.readyAt>0 and 1 or 0),served=a.served,level=a.level,reputation=a.reputation,staffRoles={}} for role in pairs(a.staff) do table.insert(savedSession[p.UserId].staffRoles,role) end end
- if owner==p then owner=nil end
+ if a then savedSession[p.UserId]={gold=a.gold,cash=a.cash,stock=a.stock+(a.item~="" and 1 or 0)+(a.readyAt>0 and 1 or 0)+(function() local n=0 for _ in pairs(a.prepared) do n+=1 end return n end)(),served=a.served,level=a.level,reputation=a.reputation,staffRoles={}} for role in pairs(a.staff) do table.insert(savedSession[p.UserId].staffRoles,role) end if a.staffRoles then savedSession[p.UserId].staffRoles=a.staffRoles end end
+ -- Retain owner identity until this Studio session ends.
  accounts[p]=nil
 end)
 for _,p in ipairs(Players:GetPlayers()) do setup(p) end
@@ -421,7 +421,7 @@ local function customer(index)
  end
  entry.finish=finish pending[index]=entry
  q.Triggered:Connect(function(p) finish(p,false) end)
- local deadline=os.clock()+((owner and account(owner).staff.Bard) and 90 or 60)
+ local deadline=os.clock()+((owner and Players:GetPlayerByUserId(owner) and account(Players:GetPlayerByUserId(owner)).staff.Bard) and 90 or 60)
  repeat task.wait(.5) until served or os.clock()>=deadline
  entry.done=true pending[index]=nil
  q:Destroy()
