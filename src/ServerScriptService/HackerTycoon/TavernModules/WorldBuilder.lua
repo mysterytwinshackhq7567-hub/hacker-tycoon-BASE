@@ -1,6 +1,7 @@
 local M={}
 function M.build()
-local origin = Vector3.new(0, 500, 0)
+local flag = script.Parent.Parent:FindFirstChild("StandaloneMode")
+local origin = (flag and flag:IsA("BoolValue") and flag.Value) and Vector3.zero or Vector3.new(0, 500, 0)
 local root = Instance.new("Folder")
 root.Name = "TavernPrototype"
 root.Parent = workspace
