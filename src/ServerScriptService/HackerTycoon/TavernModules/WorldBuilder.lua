@@ -144,7 +144,7 @@ for _,z in ipairs({-8,0,8}) do
   decoration("Iron wall sconce",Vector3.new(.8,.25,.8),Vector3.new(x,7,z),iron,Enum.Material.Metal)
   local glowPart=decoration("Sconce flame",Vector3.new(.35,.7,.35),Vector3.new(x,7.5,z),Color3.fromRGB(255,164,59),Enum.Material.Neon)
   local glowLight=Instance.new("PointLight")
-  glowLight.Color=glowPart.Color glowLight.Range=10 glowLight.Brightness=.65 glowLight.Shadows=true glowLight.Parent=glowPart
+  glowLight.Color=glowPart.Color glowLight.Range=10 glowLight.Brightness=.65 glowLight.Shadows=false glowLight.Parent=glowPart
  end
 end
 for _,z in ipairs({-10,10}) do
@@ -163,13 +163,14 @@ for _,x in ipairs({-9,9}) do
  end
 end
 for _,x in ipairs({-7,7}) do
- decoration("Counter brass trim",Vector3.new(.22,.12,3.45),Vector3.new(x,3.33,-9),brass,Enum.Material.Metal)
+ decoration("Counter brass trim",Vector3.new(.22,.12,3.45),Vector3.new(x*6.1/7,3.33,-9),brass,Enum.Material.Metal)
 end
 for _,z in ipairs({-8,-4,0,4,8}) do
- decoration("Roadside stone",Vector3.new(1,.35,1.2),Vector3.new(-5,-.52,25+z),stone,Enum.Material.Cobblestone)
- decoration("Roadside stone",Vector3.new(1,.35,1.2),Vector3.new(5,-.52,25+z),stone,Enum.Material.Cobblestone)
+ decoration("Roadside stone",Vector3.new(1,.35,1.2),Vector3.new(-5,25+z<=20 and .16 or -.52,25+z),stone,Enum.Material.Cobblestone)
+ decoration("Roadside stone",Vector3.new(1,.35,1.2),Vector3.new(5,25+z<=20 and .16 or -.52,25+z),stone,Enum.Material.Cobblestone)
 end
 -- Second-pass medieval scenery: visual-only pieces do not change gameplay collision.
+local sceneryRng=Random.new(172)
 local copper=Color3.fromRGB(161,94,48)
 local moss=Color3.fromRGB(65,92,46)
 local parchment=Color3.fromRGB(229,204,154)
@@ -182,11 +183,11 @@ for _,z in ipairs({-13.7,13.7}) do
  end
 end
 -- Hanging copper-mug emblem, with a frame that does not block the doorway.
-local emblem=decoration("Copper mug emblem",Vector3.new(2.2,2.2,.18),Vector3.new(0,6.9,14.05),copper,Enum.Material.Metal)
+local emblem=decoration("Copper mug emblem",Vector3.new(.18,2.2,2.2),Vector3.new(0,6.9,14.05),copper,Enum.Material.Metal)
 emblem.Shape=Enum.PartType.Cylinder
-emblem.CFrame=CFrame.new(emblem.Position)*CFrame.Angles(math.pi/2,0,0)
+emblem.CFrame=CFrame.new(emblem.Position)*CFrame.Angles(0,-math.pi/2,0)
 local emblemFace=Instance.new("SurfaceGui")
-emblemFace.Face=Enum.NormalId.Top
+emblemFace.Face=Enum.NormalId.Right
 emblemFace.Parent=emblem
 local emblemText=Instance.new("TextLabel")
 emblemText.Size=UDim2.fromScale(1,1)
@@ -198,7 +199,6 @@ emblemText.TextColor3=parchment
 emblemText.Parent=emblemFace
 -- Exterior lanterns flank the entrance rather than crossing its travel path.
 for _,x in ipairs({-5.5,5.5}) do
- decoration("Entry lantern bracket",Vector3.new(1,.2,.4),Vector3.new(x,7.5,14.1),iron,Enum.Material.Metal)
  local lantern=decoration("Entry lantern glass",Vector3.new(.75,1.15,.75),Vector3.new(x,6.8,14.4),Color3.fromRGB(255,172,74),Enum.Material.Glass)
  lantern.Transparency=.2
  local light=Instance.new("PointLight")
@@ -220,7 +220,7 @@ end
 -- Small planting clusters stay outside the building and customer routes.
 for _,x in ipairs({-24,-20,20,24}) do
  for _,z in ipairs({-11,-3,5,13}) do
-  local bush=decoration("Hedge shrub",Vector3.new(2.5,1.8,2.5),Vector3.new(x,0.4,z),moss:Lerp(grass,rng:NextNumber(.1,.55)),Enum.Material.Grass)
+  local bush=decoration("Hedge shrub",Vector3.new(2.5,1.8,2.5),Vector3.new(x,0.4,z),moss:Lerp(grass,sceneryRng:NextNumber(.1,.55)),Enum.Material.Grass)
   bush.Shape=Enum.PartType.Ball
   for _,dx in ipairs({-.8,.8}) do
    local flower=decoration("Wildflower bloom",Vector3.new(.35,.35,.35),Vector3.new(x+dx,1.3,z+.4),Color3.fromRGB(227,178,95),Enum.Material.SmoothPlastic)
@@ -248,10 +248,8 @@ for _,z in ipairs({-13.65,13.65}) do
 end
 for _,x in ipairs({-5,5}) do
  decoration("Entrance pilaster",Vector3.new(.55,7,.55),Vector3.new(x,3.5,13.7),dark)
- decoration("Entrance lantern bracket",Vector3.new(.25,.25,1.1),Vector3.new(x,5.5,14.2),iron,Enum.Material.Metal)
- local lampPart=decoration("Entrance lantern glass",Vector3.new(.65,1,.65),Vector3.new(x,5,14.65),Color3.fromRGB(255,180,80),Enum.Material.Neon)
- decoration("Entrance lantern cap",Vector3.new(.85,.2,.85),Vector3.new(x,5.6,14.65),iron,Enum.Material.Metal)
- local light=Instance.new("PointLight") light.Color=lampPart.Color light.Range=12 light.Brightness=.9 light.Parent=lampPart
+ decoration("Entrance lantern bracket",Vector3.new(.25,.25,1.1),Vector3.new(x*1.1,7.5,14.2),iron,Enum.Material.Metal)
+ decoration("Entrance lantern cap",Vector3.new(.85,.2,.85),Vector3.new(x*1.1,7.5,14.4),iron,Enum.Material.Metal)
 end
 for _,x in ipairs({-11,11}) do
  decoration("Heraldic banner",Vector3.new(2.2,3.6,.08),Vector3.new(x,6.5,13.8),burgundy,Enum.Material.Fabric)
@@ -269,11 +267,88 @@ for _,x in ipairs({-9,9}) do
 end
 for _,x in ipairs({-25,25}) do
  for _,z in ipairs({-15,-5,5,15,25,35}) do
-  local shrub=decoration("Meadow shrub",Vector3.new(2.4,1.5,2.2),Vector3.new(x,-.35,z),grass:Lerp(Color3.fromRGB(38,74,36),decorRng:NextNumber()),Enum.Material.Grass)
+  local shrub=decoration("Meadow shrub",Vector3.new(2.4,1.5,2.2),Vector3.new(x,-.1,z),grass:Lerp(Color3.fromRGB(38,74,36),decorRng:NextNumber()),Enum.Material.Grass)
   shrub.Shape=Enum.PartType.Ball
   for i=1,3 do
    local flower=decoration("Wildflower",Vector3.new(.24,.24,.24),Vector3.new(x+decorRng:NextNumber(-.8,.8),.42,z+decorRng:NextNumber(-.7,.7)),Color3.fromRGB(236,195,95),Enum.Material.SmoothPlastic)
    flower.Shape=Enum.PartType.Ball
+  end
+ end
+end
+-- Round 3: visual-only hearth, roof, crockery and foliage.
+local mortar=Color3.fromRGB(139,128,112)
+for _,x in ipairs({-14.7,-11.3}) do
+ for i=0,4 do
+  decoration("Hearth jamb stone",Vector3.new(.85,.65,.85),Vector3.new(x,1.65+i*.67,-7.8),stone:Lerp(mortar,i%2*.35),Enum.Material.Cobblestone)
+ end
+end
+decoration("Hearth mantel",Vector3.new(5.1,.45,1.5),Vector3.new(-13,5,-7.8),dark)
+for _,x in ipairs({-14,-12}) do
+ local log=decoration("Hearth firewood",Vector3.new(1.3,.4,.4),Vector3.new(x,1.5,-7.1),wood,Enum.Material.Wood)
+ log.Shape=Enum.PartType.Cylinder
+end
+for _,side in ipairs({-1,1}) do
+ decoration("Roof fascia",Vector3.new(.45,.65,29.4),Vector3.new(side*17,10,0),dark)
+ for _,z in ipairs({-12,-8,-4,0,4,8,12}) do
+  decoration("Exposed rafter tail",Vector3.new(1.2,.35,.45),Vector3.new(side*16.8,9.7,z),wood)
+ end
+end
+for _,x in ipairs({-5,-3,3,5}) do
+ decoration("Upper crockery shelf",Vector3.new(1.6,.18,.85),Vector3.new(x,7,-12.1),dark)
+ for _,dx in ipairs({-.4,.4}) do
+  local pot=decoration("Glazed crock",Vector3.new(.55,.48,.48),Vector3.new(x+dx,7.36,-12.1),Color3.fromRGB(145,91,61),Enum.Material.SmoothPlastic)
+  pot.Shape=Enum.PartType.Cylinder pot.CFrame=CFrame.new(pot.Position)*CFrame.Angles(0,0,math.pi/2)
+ end
+end
+for _,x in ipairs({-30,30}) do
+ for _,z in ipairs({-32,-18,2,22,36}) do
+  for _,dx in ipairs({-2.8,2.8}) do
+   local leaf=decoration("Oak layered foliage",Vector3.new(5,5,6),Vector3.new(x+dx,9,z+1),grass:Lerp(moss,.55),Enum.Material.Grass)
+   leaf.Shape=Enum.PartType.Ball
+  end
+ end
+end
+-- Window crossbars and counter panels use the existing non-interactive helper.
+for _,x in ipairs({-16,16}) do
+ for _,z in ipairs({-9,-3,3,9}) do
+  decoration("Window crossbar",Vector3.new(1.15,.16,3.6),Vector3.new(x,5.5,z),dark)
+ end
+end
+for _,x in ipairs({-4,0,4}) do
+ decoration("Counter inset panel",Vector3.new(3.4,1.8,.08),Vector3.new(x,1.5,-7.46),dark)
+ decoration("Counter inset brass rail",Vector3.new(3.1,.12,.1),Vector3.new(x,2.2,-7.39),brass,Enum.Material.Metal)
+end
+-- Round 5: a restrained copper-and-burgundy architectural identity.
+for _,x in ipairs({-3.8,3.8}) do
+ decoration("Sign side border",Vector3.new(.18,2.25,.12),Vector3.new(x*.9,8.5,14.06),brass,Enum.Material.Metal)
+end
+for _,y in ipairs({7.48,9.52}) do
+ decoration("Sign horizontal border",Vector3.new(7,.16,.12),Vector3.new(0,y,14.06),brass,Enum.Material.Metal)
+end
+for _,side in ipairs({-1,1}) do
+ local a=Vector3.new(side*5,5.5,13.8)
+ local b=Vector3.new(side*3.6,7,13.8)
+ local brace=decoration("Carved doorway corbel",Vector3.new(.42,(b-a).Magnitude,.42),(a+b)/2,dark)
+ brace.CFrame=CFrame.lookAt(origin+(a+b)/2,origin+b)*CFrame.Angles(math.pi/2,0,0)
+end
+-- Handcrafted mug handles and copper-colored rims; no changes to table anchors.
+for _,x in ipairs({-9,9}) do
+ for _,z in ipairs({-2,6}) do
+  local rim=decoration("Mug copper rim",Vector3.new(.08,.69,.69),Vector3.new(x,3.36,z),copper,Enum.Material.Metal)
+  rim.Shape=Enum.PartType.Cylinder rim.CFrame=CFrame.new(rim.Position)*CFrame.Angles(0,0,math.pi/2)
+  for _,y in ipairs({2.85,3.15}) do
+   decoration("Mug handle arm",Vector3.new(.23,.09,.12),Vector3.new(x+.39,y,z),iron,Enum.Material.Metal)
+  end
+  decoration("Mug handle grip",Vector3.new(.09,.3,.12),Vector3.new(x+.5,3,z),iron,Enum.Material.Metal)
+ end
+end
+-- Irregular stone clusters beyond the fence and clear of the patio footprint.
+local landscapeRng=Random.new(505)
+for _,x in ipairs({-34,34}) do
+ for _,z in ipairs({-24,12,39}) do
+  for i=1,3 do
+   local rock=decoration("Weathered meadow rock",Vector3.new(landscapeRng:NextNumber(1,2.3),landscapeRng:NextNumber(.7,1.4),1.5),Vector3.new(x+landscapeRng:NextNumber(-1.6,1.6),-.7,z+landscapeRng:NextNumber(-1.6,1.6)),stone:Lerp(moss,.25),Enum.Material.Slate)
+   rock.Shape=Enum.PartType.Ball
   end
  end
 end
@@ -287,6 +362,22 @@ local function addPatio()
   part("Patio table",Vector3.new(4,2.5,4),Vector3.new(x,1.25,27),wood)
   part("Patio bench",Vector3.new(4,1.5,1.5),Vector3.new(x,.75,30),wood)
   table.insert(seats,Vector3.new(x,2,30))
+ end
+ -- Visual additions appear only after the existing patio upgrade.
+ for _,x in ipairs({-14,14}) do
+  for _,z in ipairs({23,33}) do
+   decoration("Patio post collar",Vector3.new(.95,.25,.95),Vector3.new(x,6.5,z),brass,Enum.Material.Metal)
+  end
+ end
+ for _,z in ipairs({22,34}) do
+  for x=-14,14,2 do
+   decoration("Canopy valance",Vector3.new(1.85,.65,.12),Vector3.new(x,6.65,z),x%4==0 and burgundy or linen,Enum.Material.Fabric)
+  end
+ end
+ for _,x in ipairs({-9,9}) do
+  decoration("Patio table linen",Vector3.new(1.2,.04,3.5),Vector3.new(x,2.53,27),linen,Enum.Material.Fabric)
+  local lantern=decoration("Patio candle",Vector3.new(.3,.45,.3),Vector3.new(x,2.8,26),Color3.fromRGB(255,185,80),Enum.Material.Neon)
+  local light=Instance.new("PointLight") light.Color=lantern.Color light.Range=7 light.Brightness=.35 light.Parent=lantern
  end
 end
 return {part=part,root=root,origin=origin,seats=seats,rng=rng,wood=wood,stone=stone,dark=dark,iron=iron,counter=counter,addPatio=addPatio}
