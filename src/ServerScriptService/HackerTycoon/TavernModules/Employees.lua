@@ -41,7 +41,7 @@ for i,job in ipairs(jobs) do
  prompt(desk,"Hire "..role.." ("..cost.." gold)","Staff courtyard").Triggered:Connect(function(p)
   local a=account(p)
   if not a.inside or not livingCharacter(p) or not nearby(p,desk) then return end
-  if a.staff[role] then a.notice=role.." already hired"
+  if a.staff[role] or (a.staffRoles and table.find(a.staffRoles,role)) then a.notice=role.." already hired"
   elseif a.gold<cost then a.notice=role..": "..(cost-a.gold).." more gold needed"
   else a.gold-=cost a.staff[role]=staffFigure(role,i,p) a.notice=role.." hired" end
   publish(p)
