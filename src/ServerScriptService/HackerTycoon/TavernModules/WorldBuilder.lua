@@ -170,6 +170,7 @@ for _,z in ipairs({-8,-4,0,4,8}) do
  decoration("Roadside stone",Vector3.new(1,.35,1.2),Vector3.new(5,-.52,25+z),stone,Enum.Material.Cobblestone)
 end
 -- Second-pass medieval scenery: visual-only pieces do not change gameplay collision.
+local sceneryRng=Random.new(172)
 local copper=Color3.fromRGB(161,94,48)
 local moss=Color3.fromRGB(65,92,46)
 local parchment=Color3.fromRGB(229,204,154)
@@ -220,7 +221,7 @@ end
 -- Small planting clusters stay outside the building and customer routes.
 for _,x in ipairs({-24,-20,20,24}) do
  for _,z in ipairs({-11,-3,5,13}) do
-  local bush=decoration("Hedge shrub",Vector3.new(2.5,1.8,2.5),Vector3.new(x,0.4,z),moss:Lerp(grass,rng:NextNumber(.1,.55)),Enum.Material.Grass)
+  local bush=decoration("Hedge shrub",Vector3.new(2.5,1.8,2.5),Vector3.new(x,0.4,z),moss:Lerp(grass,sceneryRng:NextNumber(.1,.55)),Enum.Material.Grass)
   bush.Shape=Enum.PartType.Ball
   for _,dx in ipairs({-.8,.8}) do
    local flower=decoration("Wildflower bloom",Vector3.new(.35,.35,.35),Vector3.new(x+dx,1.3,z+.4),Color3.fromRGB(227,178,95),Enum.Material.SmoothPlastic)
@@ -277,6 +278,39 @@ for _,x in ipairs({-25,25}) do
   end
  end
 end
+-- Round 3: visual-only hearth, roof, crockery and foliage.
+local mortar=Color3.fromRGB(139,128,112)
+for _,x in ipairs({-14.7,-11.3}) do
+ for i=0,4 do
+  decoration("Hearth jamb stone",Vector3.new(.85,.65,.85),Vector3.new(x,1.65+i*.67,-7.8),stone:Lerp(mortar,i%2*.35),Enum.Material.Cobblestone)
+ end
+end
+decoration("Hearth mantel",Vector3.new(5.1,.45,1.5),Vector3.new(-13,5,-7.8),dark)
+for _,x in ipairs({-14,-12}) do
+ local log=decoration("Hearth firewood",Vector3.new(1.3,.4,.4),Vector3.new(x,1.5,-7.1),wood,Enum.Material.Wood)
+ log.Shape=Enum.PartType.Cylinder
+end
+for _,side in ipairs({-1,1}) do
+ decoration("Roof fascia",Vector3.new(.45,.65,29.4),Vector3.new(side*17,10,0),dark)
+ for _,z in ipairs({-12,-8,-4,0,4,8,12}) do
+  decoration("Exposed rafter tail",Vector3.new(1.2,.35,.45),Vector3.new(side*16.8,9.7,z),wood)
+ end
+end
+for _,x in ipairs({-5,-3,3,5}) do
+ decoration("Upper crockery shelf",Vector3.new(1.6,.18,.85),Vector3.new(x,7,-12.1),dark)
+ for _,dx in ipairs({-.4,.4}) do
+  local pot=decoration("Glazed crock",Vector3.new(.55,.48,.48),Vector3.new(x+dx,7.36,-12.1),Color3.fromRGB(145,91,61),Enum.Material.SmoothPlastic)
+  pot.Shape=Enum.PartType.Cylinder pot.CFrame=CFrame.new(pot.Position)*CFrame.Angles(0,0,math.pi/2)
+ end
+end
+for _,x in ipairs({-30,30}) do
+ for _,z in ipairs({-32,-18,2,22,36}) do
+  for _,dx in ipairs({-2.8,2.8}) do
+   local leaf=decoration("Oak layered foliage",Vector3.new(5,5,6),Vector3.new(x+dx,9,z+1),grass:Lerp(moss,.55),Enum.Material.Grass)
+   leaf.Shape=Enum.PartType.Ball
+  end
+ end
+end
 local function addPatio()
  for _,x in ipairs({-14,14}) do
   for _,z in ipairs({23,33}) do part("Patio canopy post",Vector3.new(.7,7,.7),Vector3.new(x,3.5,z),dark) end
@@ -287,6 +321,22 @@ local function addPatio()
   part("Patio table",Vector3.new(4,2.5,4),Vector3.new(x,1.25,27),wood)
   part("Patio bench",Vector3.new(4,1.5,1.5),Vector3.new(x,.75,30),wood)
   table.insert(seats,Vector3.new(x,2,30))
+ end
+ -- Visual additions appear only after the existing patio upgrade.
+ for _,x in ipairs({-14,14}) do
+  for _,z in ipairs({23,33}) do
+   decoration("Patio post collar",Vector3.new(.95,.25,.95),Vector3.new(x,6.5,z),brass,Enum.Material.Metal)
+  end
+ end
+ for _,z in ipairs({22,34}) do
+  for x=-14,14,2 do
+   decoration("Canopy valance",Vector3.new(1.85,.65,.12),Vector3.new(x,6.65,z),x%4==0 and burgundy or linen,Enum.Material.Fabric)
+  end
+ end
+ for _,x in ipairs({-9,9}) do
+  decoration("Patio table linen",Vector3.new(1.2,.04,3.5),Vector3.new(x,2.53,27),linen,Enum.Material.Fabric)
+  local lantern=decoration("Patio candle",Vector3.new(.3,.45,.3),Vector3.new(x,2.8,26),Color3.fromRGB(255,185,80),Enum.Material.Neon)
+  local light=Instance.new("PointLight") light.Color=lantern.Color light.Range=7 light.Brightness=.35 light.Parent=lantern
  end
 end
 return {part=part,root=root,origin=origin,seats=seats,rng=rng,wood=wood,stone=stone,dark=dark,iron=iron,counter=counter,addPatio=addPatio}
