@@ -70,6 +70,7 @@ local function enter(p)
  if not c or a.inside then return end
  if ctx.owner and ctx.owner~=p.UserId then a.notice="Tavern occupied by another player" publish(p) return end
  ctx.owner=p.UserId
+ a.lastTravel=os.clock()
  a.returnTo=c:GetPivot()
  c:PivotTo(CFrame.new(origin+Vector3.new(0,4,10)))
  r.AssemblyLinearVelocity=Vector3.zero
@@ -87,6 +88,7 @@ local function leave(p)
  r.AssemblyLinearVelocity=Vector3.zero
  r.AssemblyAngularVelocity=Vector3.zero
  cancelPreparation(a)
+ a.lastTravel=os.clock()
  a.inside=false a.ale=false if a.item~="" then a.stock+=1 end a.item="" publish(p)
 end
 -- Entry via chat keeps existing map and spawn behavior unchanged.
@@ -101,6 +103,7 @@ local function setup(p)
   local a=accounts[p]
   if not a then return end
   cancelPreparation(a)
+  a.lastTravel=os.clock()
   a.inside=false a.ale=false
   if a.item~="" then a.stock+=1 end
   a.item="" publish(p)
@@ -117,8 +120,8 @@ remote.Name="TavernPrototypeTravel"
 remote.OnServerEvent:Connect(function(p,action)
  if action~="enter" and action~="return" then return end
  local a=account(p)
- if os.clock()-(a.lastTravel or -10)<1 then return end
- a.lastTravel=os.clock()
+ if os.clock()-(a.lastTravelRequest or -10)<1 then return end
+ a.lastTravelRequest=os.clock()
  if action=="enter" then enter(p) else leave(p) end
 end)
 remote.Parent=ReplicatedStorage
