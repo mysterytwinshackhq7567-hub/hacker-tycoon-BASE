@@ -52,7 +52,7 @@ local function scrollText(name,y,h,size,color)
  scroll.ScrollingDirection=Enum.ScrollingDirection.Y scroll.AutomaticCanvasSize=Enum.AutomaticSize.Y
  scroll.CanvasSize=UDim2.fromOffset(0,0) scroll.Parent=hud
  local t=text(scroll,name,0,0,306,h,size,color)
- t.TextScaled=false t.AutomaticSize=Enum.AutomaticSize.Y t.TextYAlignment=Enum.TextYAlignment.Top
+ t.TextScaled=false t.Size=UDim2.new(1,-10,0,0) t.AutomaticSize=Enum.AutomaticSize.Y t.TextYAlignment=Enum.TextYAlignment.Top
  return t
 end
 local staff=scrollText("Staff",216,40,13,cream)
@@ -61,7 +61,7 @@ local remote=game:GetService("ReplicatedStorage"):WaitForChild("TavernPrototypeT
 local button=Instance.new("TextButton")
 button.Name="TavernTravel" button.AnchorPoint=Vector2.new(.5,0)
 button.Position=UDim2.new(.5,0,0,80) button.Size=UDim2.fromOffset(240,48)
-button.TextColor3=cream button.Font=Enum.Font.GothamBold button.TextSize=16
+button.TextColor3=cream button.Font=Enum.Font.GothamBold button.TextSize=16 button.TextWrapped=true
 button.Parent=gui
 local corner=Instance.new("UICorner") corner.CornerRadius=UDim.new(0,8) corner.Parent=button
 local stroke=Instance.new("UIStroke") stroke.Color=gold stroke.Thickness=1.5 stroke.Parent=button
@@ -70,15 +70,34 @@ hint.AnchorPoint=Vector2.new(.5,0) hint.Position=UDim2.new(.5,0,0,138)
 local hintText=text(hint,"Guide",8,2,404,48,15,cream,Enum.Font.Garamond)
 hintText.TextXAlignment=Enum.TextXAlignment.Center
 local cameraConnection
+local compact=false
+local expanded=true
+local toggle=Instance.new("TextButton")
+toggle.Name="LedgerToggle" toggle.AnchorPoint=Vector2.new(0,1) toggle.Position=UDim2.new(0,12,1,-12)
+toggle.Size=UDim2.fromOffset(140,44) toggle.BackgroundColor3=panel toggle.TextColor3=cream toggle.Font=Enum.Font.GothamBold toggle.TextSize=14 toggle.Parent=gui
+local toggleCorner=Instance.new("UICorner") toggleCorner.CornerRadius=UDim.new(0,6) toggleCorner.Parent=toggle
+local function applyVisibility()
+ local inside=p:GetAttribute("TavernInside")==true
+ hud.Visible=inside and (not compact or expanded)
+ toggle.Visible=inside and compact
+ toggle.Text=expanded and "Hide ledger" or "Open ledger"
+ hud.Position=UDim2.new(0,12,1,compact and -64 or -12)
+end
+toggle.Activated:Connect(function() expanded=not expanded applyVisibility() end)
 local function fitHUD()
  local v=workspace.CurrentCamera and workspace.CurrentCamera.ViewportSize or Vector2.new(1280,720)
- local top=v.Y<500 and 120 or 200
- scale.Scale=math.max(.1,math.min(1,(v.X-24)/340,(v.Y-top-24)/326))
+ local wasCompact=compact
+ compact=v.Y<550 or v.X<500
+ if compact and not wasCompact then expanded=false end
+ local top=compact and 64 or 200
+ scale.Scale=math.max(.1,math.min(1,(v.X-24)/340,(v.Y-top-(compact and 76 or 24))/326))
+ applyVisibility()
+ hint.Visible=p:GetAttribute("TavernInside")==true and not compact
  button.Size=UDim2.fromOffset(math.min(240,math.max(80,v.X-24)),48)
- hint.Size=UDim2.fromOffset(math.min(420,v.X-24),52)
+ hint.Size=UDim2.fromOffset(math.max(1,math.min(420,v.X-24)),52)
  hintText.Size=UDim2.new(1,-16,1,-4)
- button.Position=UDim2.new(.5,0,0,v.Y<500 and 8 or 80)
- hint.Position=UDim2.new(.5,0,0,v.Y<500 and 62 or 138)
+ button.Position=UDim2.new(.5,0,0,compact and 8 or 80)
+ hint.Position=UDim2.new(.5,0,0,compact and 62 or 138)
 end
 local function bindCamera()
  if cameraConnection then cameraConnection:Disconnect() end
@@ -95,7 +114,7 @@ local function update()
  local inside=p:GetAttribute("TavernInside")==true
  button.Text=not remote and "Tavern unavailable" or (inside and "Return to Hacker Tycoon" or "Enter Tavern")
  button.BackgroundColor3=inside and Color3.fromRGB(91,53,39) or Color3.fromRGB(105,66,34)
- hud.Visible=inside hint.Visible=inside
+ applyVisibility() hint.Visible=inside and not compact
  local count=p:GetAttribute("TavernServed") or 0
  level.Text="INNKEEPER LEDGER  |  LEVEL "..tostring(p:GetAttribute("TavernLevel") or 1)
  wallet.Text=tostring(p:GetAttribute("TavernGold") or 0)
