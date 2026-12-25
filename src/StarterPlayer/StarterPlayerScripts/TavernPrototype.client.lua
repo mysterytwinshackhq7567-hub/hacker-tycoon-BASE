@@ -70,6 +70,40 @@ local hint=frame(gui,"TavernOnboarding",0,138,420,52,ink)
 hint.AnchorPoint=Vector2.new(.5,0) hint.Position=UDim2.new(.5,0,0,138)
 local hintText=text(hint,"Guide",8,2,404,48,15,cream,Enum.Font.Garamond)
 hintText.TextXAlignment=Enum.TextXAlignment.Center
+local feedback=frame(gui,"ProgressFeedback",0,0,280,40,panel)
+feedback.AnchorPoint=Vector2.new(.5,0) feedback.Position=UDim2.new(.5,0,0,198) feedback.Visible=false
+local feedbackText=text(feedback,"Reward",8,2,264,36,17,gold,Enum.Font.GothamBold)
+feedbackText.TextXAlignment=Enum.TextXAlignment.Center
+local feedbackSerial=0
+local previous=nil
+local command=frame(gui,"BusinessCommand",0,0,340,326,ink)
+command.AnchorPoint=Vector2.new(0,1) command.Visible=false
+local commandScale=Instance.new("UIScale") commandScale.Parent=command
+local commandTitle=text(command,"Title",12,4,316,28,22,gold,Enum.Font.Garamond)
+commandTitle.Text="BUSINESS COMMAND"
+local summary=text(command,"Funds",12,34,316,36,15,cream)
+local recipeTitle=text(command,"RecipeTitle",12,74,316,20,13,gold)
+recipeTitle.Text="RECIPE REFERENCE | BASE VALUES"
+for i,recipe in ipairs({{"Ale",10,1},{"Bread",15,2},{"Stew",22,3},{"Roast",30,4}}) do
+ local line=text(command,"Recipe"..i,12,94+(i-1)*22,316,22,14,cream)
+ line.Text=recipe[1].."  |  "..recipe[2].."g  |  "..recipe[3].."s"
+end
+local function progress(name,y)
+ local caption=text(command,name,12,y,316,22,14,cream)
+ local track=frame(command,name.."Track",12,y+23,316,8,panel)
+ local fill=frame(track,"Fill",0,0,0,8,gold)
+ return caption,fill
+end
+local furnitureLabel,furnitureFill=progress("Furniture",184)
+local patioLabel,patioFill=progress("Patio",224)
+local advice=text(command,"Advice",12,264,316,50,13,muted)
+advice.Text="Purchases use wallet gold. Check the kitchen order board for current demand."
+local commandButton=Instance.new("TextButton")
+commandButton.Name="CommandToggle" commandButton.AnchorPoint=Vector2.new(0,1)
+commandButton.Size=UDim2.fromOffset(140,44) commandButton.BackgroundColor3=panel
+commandButton.TextColor3=cream commandButton.Font=Enum.Font.GothamBold commandButton.TextSize=14
+commandButton.Parent=gui commandButton.Visible=false
+local commandOpen=false
 local cameraConnection
 local compact=false
 local expanded=true
@@ -79,12 +113,23 @@ toggle.Size=UDim2.fromOffset(140,44) toggle.BackgroundColor3=panel toggle.TextCo
 local toggleCorner=Instance.new("UICorner") toggleCorner.CornerRadius=UDim.new(0,6) toggleCorner.Parent=toggle
 local function applyVisibility()
  local inside=p:GetAttribute("TavernInside")==true
- hud.Visible=inside and (not compact or expanded)
- toggle.Visible=inside and compact
+ if not inside then commandOpen=false end
+ hud.Visible=inside and not commandOpen and (not compact or expanded)
+ command.Visible=inside and commandOpen
+ commandButton.Visible=inside
+ commandButton.Text=commandOpen and "Close business" or "Business"
+ commandButton.Position=UDim2.new(0,compact and 160 or 12,1,-12)
+ if not compact and not commandOpen then commandButton.Position=UDim2.new(0,12,1,-math.floor(326*scale.Scale)-24) end
+ command.Position=UDim2.new(0,12,1,-64)
+ toggle.Visible=inside and compact and not commandOpen
  toggle.Text=expanded and "Hide ledger" or "Open ledger"
  hud.Position=UDim2.new(0,12,1,compact and -64 or -12)
 end
 toggle.Activated:Connect(function() expanded=not expanded applyVisibility() hint.Visible=p:GetAttribute("TavernInside")==true and (not compact or not expanded) end)
+commandButton.Activated:Connect(function()
+ commandOpen=not commandOpen
+ applyVisibility()
+end)
 local function fitHUD()
  local v=workspace.CurrentCamera and workspace.CurrentCamera.ViewportSize or Vector2.new(1280,720)
  local wasCompact=compact
@@ -92,11 +137,15 @@ local function fitHUD()
  if compact and not wasCompact then expanded=false end
  local top=compact and 64 or 200
  scale.Scale=math.max(.1,math.min(1,(v.X-24)/340,(v.Y-top-(compact and 76 or 24))/326))
+ commandScale.Scale=math.max(.1,math.min(1,(v.X-24)/340,(v.Y-140)/326))
  applyVisibility()
  hint.Visible=p:GetAttribute("TavernInside")==true and (not compact or not expanded)
  button.Size=UDim2.fromOffset(math.min(240,math.max(80,v.X-24)),48)
  hint.Size=UDim2.fromOffset(math.max(1,math.min(420,v.X-24)),52)
  hintText.Size=UDim2.new(1,-16,1,-4)
+ feedback.Size=UDim2.fromOffset(math.min(280,math.max(1,v.X-24)),40)
+ feedbackText.Size=UDim2.new(1,-16,1,-4)
+ feedback.Position=UDim2.new(.5,0,0,compact and 120 or 198)
  button.Position=UDim2.new(.5,0,0,compact and 8 or 80)
  hint.Position=UDim2.new(.5,0,0,compact and 62 or 138)
 end
@@ -111,12 +160,104 @@ bindCamera()
 button.Activated:Connect(function()
  if remote and remote:IsA("RemoteEvent") then remote:FireServer(p:GetAttribute("TavernInside") and "return" or "enter") end
 end)
+-- Client-only carry props: never grant tools or alter authoritative inventory.
+local carried,carryHand,carryItem
+local deathConnection,handConnection
+local function clearCarry()
+ if carried then carried:Destroy() end
+ carried=nil carryHand=nil carryItem=nil
+end
+local function syncCarry()
+ local item=p:GetAttribute("TavernItem")
+ local character=p.Character
+ local human=character and character:FindFirstChildOfClass("Humanoid")
+ local hand=character and (character:FindFirstChild("RightHand") or character:FindFirstChild("Right Arm"))
+ if not p:GetAttribute("TavernInside") or not human or human.Health<=0 or not hand or not hand:IsA("BasePart") or not table.find({"Ale","Bread","Stew","Roast"},item) then clearCarry() return end
+ if carried and carried.Parent==character and carryHand==hand and carryItem==item then return end
+ clearCarry()
+ local model=Instance.new("Model") model.Name="LocalTavernFood"
+ local function piece(name,size,offset,color,shape,rotation)
+  local part=Instance.new("Part") part.Name=name part.Size=size part.Color=color
+  part.Shape=shape or Enum.PartType.Block
+  part.CanCollide=false part.CanTouch=false part.CanQuery=false part.Massless=true
+  part.CastShadow=false
+  part.CFrame=hand.CFrame*CFrame.new(0,-hand.Size.Y/2,-.55)*CFrame.new(offset)* (rotation or CFrame.identity)
+  part.Parent=model
+  local weld=Instance.new("WeldConstraint") weld.Part0=hand weld.Part1=part weld.Parent=part
+ end
+ local cylinder=CFrame.Angles(0,0,math.pi/2)
+ local metal=Color3.fromRGB(115,105,92)
+ local brass=Color3.fromRGB(190,143,66)
+ if item=="Ale" then
+  piece("Tankard",Vector3.new(.65,.48,.48),Vector3.zero,metal,Enum.PartType.Cylinder,cylinder)
+  piece("Foam",Vector3.new(.09,.49,.49),Vector3.new(0,.34,0),cream,Enum.PartType.Cylinder,cylinder)
+  for _,y in ipairs({-.16,.16}) do piece("Handle",Vector3.new(.24,.08,.1),Vector3.new(.31,y,0),brass) end
+  piece("Grip",Vector3.new(.08,.38,.1),Vector3.new(.43,0,0),brass)
+ else
+  piece("Serving plate",Vector3.new(.08,.9,.9),Vector3.new(0,-.12,0),metal,Enum.PartType.Cylinder,cylinder)
+  if item=="Bread" then
+   piece("Loaf",Vector3.new(.72,.36,.48),Vector3.new(0,.1,0),Color3.fromRGB(191,126,56),Enum.PartType.Ball)
+   for _,x in ipairs({-.16,.16}) do piece("Crust score",Vector3.new(.04,.035,.23),Vector3.new(x,.265,0),cream) end
+  elseif item=="Stew" then
+   piece("Bowl",Vector3.new(.28,.72,.72),Vector3.new(0,.04,0),brass,Enum.PartType.Cylinder,cylinder)
+   piece("Broth",Vector3.new(.04,.62,.62),Vector3.new(0,.2,0),Color3.fromRGB(132,70,35),Enum.PartType.Cylinder,cylinder)
+   for _,x in ipairs({-.16,.16}) do piece("Vegetable",Vector3.new(.12,.08,.12),Vector3.new(x,.23,0),Color3.fromRGB(225,145,48),Enum.PartType.Ball) end
+  else
+   piece("Roast",Vector3.new(.65,.4,.46),Vector3.new(0,.12,0),Color3.fromRGB(125,64,32),Enum.PartType.Ball)
+   piece("Bone",Vector3.new(.35,.12,.12),Vector3.new(.34,.1,0),cream,Enum.PartType.Cylinder)
+  end
+ end
+ model.Parent=character carried=model carryHand=hand carryItem=item
+end
+local function bindCarryCharacter(character)
+ clearCarry()
+ if deathConnection then deathConnection:Disconnect() deathConnection=nil end
+ if handConnection then handConnection:Disconnect() handConnection=nil end
+ local function bindHumanoid()
+  local human=character:FindFirstChildOfClass("Humanoid")
+  if human and not deathConnection then deathConnection=human.Died:Connect(clearCarry) end
+ end
+ bindHumanoid()
+ handConnection=character.ChildAdded:Connect(function() bindHumanoid() syncCarry() end)
+ syncCarry()
+end
+p.CharacterAdded:Connect(bindCarryCharacter)
+p.CharacterRemoving:Connect(function()
+ clearCarry()
+ if deathConnection then deathConnection:Disconnect() deathConnection=nil end
+ if handConnection then handConnection:Disconnect() handConnection=nil end
+end)
+if p.Character then bindCarryCharacter(p.Character) end
 local function update()
  local inside=p:GetAttribute("TavernInside")==true
  button.Text=(not remote or not remote:IsA("RemoteEvent")) and "Tavern unavailable" or (inside and "Return to Hacker Tycoon" or "Enter Tavern")
  button.BackgroundColor3=inside and Color3.fromRGB(91,53,39) or Color3.fromRGB(105,66,34)
  applyVisibility() hint.Visible=inside and (not compact or not expanded)
  local count=p:GetAttribute("TavernServed") or 0
+ local balance=p:GetAttribute("TavernGold") or 0
+ local till=p:GetAttribute("TavernCash") or 0
+ local rank=p:GetAttribute("TavernLevel") or 1
+ summary.Text="Wallet "..balance.."g  |  Cashbox "..till.."g\nCombined funds: "..(balance+till).."g"
+ local function setProgress(label,fill,name,cost,owned)
+  label.Text=name..": "..(owned and "Installed" or (math.min(balance,cost).."/"..cost.."g"))
+  fill.Size=UDim2.new(owned and 1 or math.clamp(balance/cost,0,1),0,1,0)
+ end
+ setProgress(furnitureLabel,furnitureFill,"Fine furniture",40,p:GetAttribute("TavernFurniture")==true)
+ setProgress(patioLabel,patioFill,"Patio expansion",80,(p:GetAttribute("TavernExpansion") or 0)>0)
+ local current={served=count,level=rank,total=balance+till}
+ if inside and previous then
+  local reward=nil
+  if rank>previous.level then reward="Level "..rank.." reached!"
+  elseif count>previous.served then reward="Guests served +"..(count-previous.served)
+  elseif current.total>previous.total then reward="Earnings +"..(current.total-previous.total).." gold" end
+  if reward then
+   feedbackSerial+=1 local ticket=feedbackSerial
+   feedbackText.Text=reward feedback.Visible=true
+   task.delay(2.5,function() if ticket==feedbackSerial then feedback.Visible=false end end)
+  end
+ end
+ previous=inside and current or nil
+ if not inside then feedbackSerial+=1 feedback.Visible=false end
  level.Text="INNKEEPER LEDGER  |  LEVEL "..tostring(p:GetAttribute("TavernLevel") or 1)
  wallet.Text=tostring(p:GetAttribute("TavernGold") or 0)
  cash.Text=tostring(p:GetAttribute("TavernCash") or 0)
@@ -124,15 +265,24 @@ local function update()
  served.Text=tostring(count)
  rep.Text=tostring(p:GetAttribute("TavernReputation") or 0)
  local item=p:GetAttribute("TavernItem")
+ syncCarry()
  order.Text="Holding: "..((item and item~="") and item or "None")
- upgrades.Text="Furniture: "..(p:GetAttribute("TavernFurniture") and "Fine" or "Basic").."  |  Patio: "..((p:GetAttribute("TavernExpansion") or 0)>0 and "Open" or "Locked")
+ upgrades.Text="Furniture: "..(p:GetAttribute("TavernFurniture") and "Fine" or (math.min(balance,40).."/40g")).."  |  Patio: "..((p:GetAttribute("TavernExpansion") or 0)>0 and "Open" or (math.min(balance,80).."/80g"))
  local crew=p:GetAttribute("TavernStaff") or ""
  local staffMessage="Staff: "..(crew~="" and crew or "None hired")
  if staff.Text~=staffMessage then staff.Text=staffMessage staff.Parent.CanvasPosition=Vector2.zero end
  local message=p:GetAttribute("TavernNotice") or "Prepare an order"
  if notice.Text~=message then notice.Text=message notice.Parent.CanvasPosition=Vector2.zero end
  notice.TextColor3=(p:GetAttribute("TavernStock") or 0)<=0 and Color3.fromRGB(255,184,125) or gold
- hintText.Text=count==0 and "Welcome, innkeeper! Prepare an order, serve a guest, then collect your earnings." or "Restock supplies, improve furniture, hire staff and expand your patio."
+ if item and item~="" then hintText.Text="Serve your "..item.." to a waiting guest."
+ elseif message:match("^Preparing ") then hintText.Text=message.." — stay near the station."
+ elseif message:match("^Preparation cancelled") then hintText.Text=message
+ elseif (p:GetAttribute("TavernStock") or 0)==0 then hintText.Text="Visit the supply crate to restock."
+ elseif till>=5 then hintText.Text="Collect your earnings at the cashbox."
+ elseif count==0 then hintText.Text="Check the kitchen order board, then prepare a guest order."
+ elseif not p:GetAttribute("TavernFurniture") and balance>=40 then hintText.Text="Furniture upgrade ready: visit the building ledger."
+ elseif (p:GetAttribute("TavernExpansion") or 0)==0 and balance>=80 then hintText.Text="Patio upgrade ready: visit the expansion ledger."
+ else hintText.Text="Check orders, serve guests and grow your tavern." end
 end
 for _,key in ipairs({"TavernGold","TavernServed","TavernLevel","TavernHasAle","TavernInside","TavernCash","TavernStock","TavernItem","TavernNotice","TavernFurniture","TavernExpansion","TavernReputation","TavernStaff"}) do p:GetAttributeChangedSignal(key):Connect(update) end
 storage.ChildAdded:Connect(function(child)
