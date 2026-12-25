@@ -144,7 +144,7 @@ for _,z in ipairs({-8,0,8}) do
   decoration("Iron wall sconce",Vector3.new(.8,.25,.8),Vector3.new(x,7,z),iron,Enum.Material.Metal)
   local glowPart=decoration("Sconce flame",Vector3.new(.35,.7,.35),Vector3.new(x,7.5,z),Color3.fromRGB(255,164,59),Enum.Material.Neon)
   local glowLight=Instance.new("PointLight")
-  glowLight.Color=glowPart.Color glowLight.Range=10 glowLight.Brightness=.65 glowLight.Shadows=true glowLight.Parent=glowPart
+  glowLight.Color=glowPart.Color glowLight.Range=10 glowLight.Brightness=.65 glowLight.Shadows=false glowLight.Parent=glowPart
  end
 end
 for _,z in ipairs({-10,10}) do
@@ -183,11 +183,11 @@ for _,z in ipairs({-13.7,13.7}) do
  end
 end
 -- Hanging copper-mug emblem, with a frame that does not block the doorway.
-local emblem=decoration("Copper mug emblem",Vector3.new(2.2,2.2,.18),Vector3.new(0,6.9,14.05),copper,Enum.Material.Metal)
+local emblem=decoration("Copper mug emblem",Vector3.new(.18,2.2,2.2),Vector3.new(0,6.9,14.05),copper,Enum.Material.Metal)
 emblem.Shape=Enum.PartType.Cylinder
-emblem.CFrame=CFrame.new(emblem.Position)*CFrame.Angles(math.pi/2,0,0)
+emblem.CFrame=CFrame.new(emblem.Position)*CFrame.Angles(0,-math.pi/2,0)
 local emblemFace=Instance.new("SurfaceGui")
-emblemFace.Face=Enum.NormalId.Top
+emblemFace.Face=Enum.NormalId.Right
 emblemFace.Parent=emblem
 local emblemText=Instance.new("TextLabel")
 emblemText.Size=UDim2.fromScale(1,1)
@@ -249,10 +249,8 @@ for _,z in ipairs({-13.65,13.65}) do
 end
 for _,x in ipairs({-5,5}) do
  decoration("Entrance pilaster",Vector3.new(.55,7,.55),Vector3.new(x,3.5,13.7),dark)
- decoration("Entrance lantern bracket",Vector3.new(.25,.25,1.1),Vector3.new(x,5.5,14.2),iron,Enum.Material.Metal)
- local lampPart=decoration("Entrance lantern glass",Vector3.new(.65,1,.65),Vector3.new(x,5,14.65),Color3.fromRGB(255,180,80),Enum.Material.Neon)
- decoration("Entrance lantern cap",Vector3.new(.85,.2,.85),Vector3.new(x,5.6,14.65),iron,Enum.Material.Metal)
- local light=Instance.new("PointLight") light.Color=lampPart.Color light.Range=12 light.Brightness=.9 light.Parent=lampPart
+ decoration("Entrance lantern bracket",Vector3.new(.25,.25,1.1),Vector3.new(x,7.5,14.2),iron,Enum.Material.Metal)
+ decoration("Entrance lantern cap",Vector3.new(.85,.2,.85),Vector3.new(x,7.5,14.4),iron,Enum.Material.Metal)
 end
 for _,x in ipairs({-11,11}) do
  decoration("Heraldic banner",Vector3.new(2.2,3.6,.08),Vector3.new(x,6.5,13.8),burgundy,Enum.Material.Fabric)
@@ -270,7 +268,7 @@ for _,x in ipairs({-9,9}) do
 end
 for _,x in ipairs({-25,25}) do
  for _,z in ipairs({-15,-5,5,15,25,35}) do
-  local shrub=decoration("Meadow shrub",Vector3.new(2.4,1.5,2.2),Vector3.new(x,-.35,z),grass:Lerp(Color3.fromRGB(38,74,36),decorRng:NextNumber()),Enum.Material.Grass)
+  local shrub=decoration("Meadow shrub",Vector3.new(2.4,1.5,2.2),Vector3.new(x,-.1,z),grass:Lerp(Color3.fromRGB(38,74,36),decorRng:NextNumber()),Enum.Material.Grass)
   shrub.Shape=Enum.PartType.Ball
   for i=1,3 do
    local flower=decoration("Wildflower",Vector3.new(.24,.24,.24),Vector3.new(x+decorRng:NextNumber(-.8,.8),.42,z+decorRng:NextNumber(-.7,.7)),Color3.fromRGB(236,195,95),Enum.Material.SmoothPlastic)
@@ -310,6 +308,16 @@ for _,x in ipairs({-30,30}) do
    leaf.Shape=Enum.PartType.Ball
   end
  end
+end
+-- Window crossbars and counter panels use the existing non-interactive helper.
+for _,x in ipairs({-16,16}) do
+ for _,z in ipairs({-9,-3,3,9}) do
+  decoration("Window crossbar",Vector3.new(1.15,.16,3.6),Vector3.new(x,5.5,z),dark)
+ end
+end
+for _,x in ipairs({-4,0,4}) do
+ decoration("Counter inset panel",Vector3.new(3.4,1.8,.08),Vector3.new(x,1.5,-7.46),dark)
+ decoration("Counter inset brass rail",Vector3.new(3.1,.12,.1),Vector3.new(x,2.2,-7.39),brass,Enum.Material.Metal)
 end
 local function addPatio()
  for _,x in ipairs({-14,14}) do
