@@ -57,7 +57,8 @@ local function scrollText(name,y,h,size,color)
 end
 local staff=scrollText("Staff",216,40,13,cream)
 local notice=scrollText("Notice",260,56,14,gold)
-local remote=game:GetService("ReplicatedStorage"):WaitForChild("TavernPrototypeTravel",15)
+local storage=game:GetService("ReplicatedStorage")
+local remote=storage:FindFirstChild("TavernPrototypeTravel")
 local button=Instance.new("TextButton")
 button.Name="TavernTravel" button.AnchorPoint=Vector2.new(.5,0)
 button.Position=UDim2.new(.5,0,0,80) button.Size=UDim2.fromOffset(240,48)
@@ -83,7 +84,7 @@ local function applyVisibility()
  toggle.Text=expanded and "Hide ledger" or "Open ledger"
  hud.Position=UDim2.new(0,12,1,compact and -64 or -12)
 end
-toggle.Activated:Connect(function() expanded=not expanded applyVisibility() end)
+toggle.Activated:Connect(function() expanded=not expanded applyVisibility() hint.Visible=p:GetAttribute("TavernInside")==true and (not compact or not expanded) end)
 local function fitHUD()
  local v=workspace.CurrentCamera and workspace.CurrentCamera.ViewportSize or Vector2.new(1280,720)
  local wasCompact=compact
@@ -92,7 +93,7 @@ local function fitHUD()
  local top=compact and 64 or 200
  scale.Scale=math.max(.1,math.min(1,(v.X-24)/340,(v.Y-top-(compact and 76 or 24))/326))
  applyVisibility()
- hint.Visible=p:GetAttribute("TavernInside")==true and not compact
+ hint.Visible=p:GetAttribute("TavernInside")==true and (not compact or not expanded)
  button.Size=UDim2.fromOffset(math.min(240,math.max(80,v.X-24)),48)
  hint.Size=UDim2.fromOffset(math.max(1,math.min(420,v.X-24)),52)
  hintText.Size=UDim2.new(1,-16,1,-4)
@@ -108,13 +109,13 @@ end
 workspace:GetPropertyChangedSignal("CurrentCamera"):Connect(bindCamera)
 bindCamera()
 button.Activated:Connect(function()
- if remote then remote:FireServer(p:GetAttribute("TavernInside") and "return" or "enter") end
+ if remote and remote:IsA("RemoteEvent") then remote:FireServer(p:GetAttribute("TavernInside") and "return" or "enter") end
 end)
 local function update()
  local inside=p:GetAttribute("TavernInside")==true
- button.Text=not remote and "Tavern unavailable" or (inside and "Return to Hacker Tycoon" or "Enter Tavern")
+ button.Text=(not remote or not remote:IsA("RemoteEvent")) and "Tavern unavailable" or (inside and "Return to Hacker Tycoon" or "Enter Tavern")
  button.BackgroundColor3=inside and Color3.fromRGB(91,53,39) or Color3.fromRGB(105,66,34)
- applyVisibility() hint.Visible=inside and not compact
+ applyVisibility() hint.Visible=inside and (not compact or not expanded)
  local count=p:GetAttribute("TavernServed") or 0
  level.Text="INNKEEPER LEDGER  |  LEVEL "..tostring(p:GetAttribute("TavernLevel") or 1)
  wallet.Text=tostring(p:GetAttribute("TavernGold") or 0)
@@ -134,4 +135,11 @@ local function update()
  hintText.Text=count==0 and "Welcome, innkeeper! Prepare an order, serve a guest, then collect your earnings." or "Restock supplies, improve furniture, hire staff and expand your patio."
 end
 for _,key in ipairs({"TavernGold","TavernServed","TavernLevel","TavernHasAle","TavernInside","TavernCash","TavernStock","TavernItem","TavernNotice","TavernFurniture","TavernExpansion","TavernReputation","TavernStaff"}) do p:GetAttributeChangedSignal(key):Connect(update) end
+storage.ChildAdded:Connect(function(child)
+ if child.Name=="TavernPrototypeTravel" then remote=child update() end
+end)
+storage.ChildRemoved:Connect(function(child)
+ if child==remote then remote=nil update() end
+end)
+remote=storage:FindFirstChild("TavernPrototypeTravel")
 update()
