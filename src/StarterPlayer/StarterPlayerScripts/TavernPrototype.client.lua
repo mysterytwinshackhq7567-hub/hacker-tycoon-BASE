@@ -52,16 +52,17 @@ local function scrollText(name,y,h,size,color)
  scroll.ScrollingDirection=Enum.ScrollingDirection.Y scroll.AutomaticCanvasSize=Enum.AutomaticSize.Y
  scroll.CanvasSize=UDim2.fromOffset(0,0) scroll.Parent=hud
  local t=text(scroll,name,0,0,306,h,size,color)
- t.TextScaled=false t.AutomaticSize=Enum.AutomaticSize.Y t.TextYAlignment=Enum.TextYAlignment.Top
+ t.TextScaled=false t.Size=UDim2.new(1,-10,0,0) t.AutomaticSize=Enum.AutomaticSize.Y t.TextYAlignment=Enum.TextYAlignment.Top
  return t
 end
 local staff=scrollText("Staff",216,40,13,cream)
 local notice=scrollText("Notice",260,56,14,gold)
-local remote=game:GetService("ReplicatedStorage"):WaitForChild("TavernPrototypeTravel",15)
+local storage=game:GetService("ReplicatedStorage")
+local remote=storage:FindFirstChild("TavernPrototypeTravel")
 local button=Instance.new("TextButton")
 button.Name="TavernTravel" button.AnchorPoint=Vector2.new(.5,0)
 button.Position=UDim2.new(.5,0,0,80) button.Size=UDim2.fromOffset(240,48)
-button.TextColor3=cream button.Font=Enum.Font.GothamBold button.TextSize=16
+button.TextColor3=cream button.Font=Enum.Font.GothamBold button.TextSize=16 button.TextWrapped=true
 button.Parent=gui
 local corner=Instance.new("UICorner") corner.CornerRadius=UDim.new(0,8) corner.Parent=button
 local stroke=Instance.new("UIStroke") stroke.Color=gold stroke.Thickness=1.5 stroke.Parent=button
@@ -69,16 +70,44 @@ local hint=frame(gui,"TavernOnboarding",0,138,420,52,ink)
 hint.AnchorPoint=Vector2.new(.5,0) hint.Position=UDim2.new(.5,0,0,138)
 local hintText=text(hint,"Guide",8,2,404,48,15,cream,Enum.Font.Garamond)
 hintText.TextXAlignment=Enum.TextXAlignment.Center
+local feedback=frame(gui,"ProgressFeedback",0,0,280,40,panel)
+feedback.AnchorPoint=Vector2.new(.5,0) feedback.Position=UDim2.new(.5,0,0,198) feedback.Visible=false
+local feedbackText=text(feedback,"Reward",8,2,264,36,17,gold,Enum.Font.GothamBold)
+feedbackText.TextXAlignment=Enum.TextXAlignment.Center
+local feedbackSerial=0
+local previous=nil
 local cameraConnection
+local compact=false
+local expanded=true
+local toggle=Instance.new("TextButton")
+toggle.Name="LedgerToggle" toggle.AnchorPoint=Vector2.new(0,1) toggle.Position=UDim2.new(0,12,1,-12)
+toggle.Size=UDim2.fromOffset(140,44) toggle.BackgroundColor3=panel toggle.TextColor3=cream toggle.Font=Enum.Font.GothamBold toggle.TextSize=14 toggle.Parent=gui
+local toggleCorner=Instance.new("UICorner") toggleCorner.CornerRadius=UDim.new(0,6) toggleCorner.Parent=toggle
+local function applyVisibility()
+ local inside=p:GetAttribute("TavernInside")==true
+ hud.Visible=inside and (not compact or expanded)
+ toggle.Visible=inside and compact
+ toggle.Text=expanded and "Hide ledger" or "Open ledger"
+ hud.Position=UDim2.new(0,12,1,compact and -64 or -12)
+end
+toggle.Activated:Connect(function() expanded=not expanded applyVisibility() hint.Visible=p:GetAttribute("TavernInside")==true and (not compact or not expanded) end)
 local function fitHUD()
  local v=workspace.CurrentCamera and workspace.CurrentCamera.ViewportSize or Vector2.new(1280,720)
- local top=v.Y<500 and 120 or 200
- scale.Scale=math.max(.1,math.min(1,(v.X-24)/340,(v.Y-top-24)/326))
+ local wasCompact=compact
+ compact=v.Y<550 or v.X<500
+ if compact and not wasCompact then expanded=false end
+ local top=compact and 64 or 200
+ scale.Scale=math.max(.1,math.min(1,(v.X-24)/340,(v.Y-top-(compact and 76 or 24))/326))
+ applyVisibility()
+ hint.Visible=p:GetAttribute("TavernInside")==true and (not compact or not expanded)
  button.Size=UDim2.fromOffset(math.min(240,math.max(80,v.X-24)),48)
- hint.Size=UDim2.fromOffset(math.min(420,v.X-24),52)
+ hint.Size=UDim2.fromOffset(math.max(1,math.min(420,v.X-24)),52)
  hintText.Size=UDim2.new(1,-16,1,-4)
- button.Position=UDim2.new(.5,0,0,v.Y<500 and 8 or 80)
- hint.Position=UDim2.new(.5,0,0,v.Y<500 and 62 or 138)
+ feedback.Size=UDim2.fromOffset(math.min(280,math.max(1,v.X-24)),40)
+ feedbackText.Size=UDim2.new(1,-16,1,-4)
+ feedback.Position=UDim2.new(.5,0,0,compact and 120 or 198)
+ button.Position=UDim2.new(.5,0,0,compact and 8 or 80)
+ hint.Position=UDim2.new(.5,0,0,compact and 62 or 138)
 end
 local function bindCamera()
  if cameraConnection then cameraConnection:Disconnect() end
@@ -89,14 +118,31 @@ end
 workspace:GetPropertyChangedSignal("CurrentCamera"):Connect(bindCamera)
 bindCamera()
 button.Activated:Connect(function()
- if remote then remote:FireServer(p:GetAttribute("TavernInside") and "return" or "enter") end
+ if remote and remote:IsA("RemoteEvent") then remote:FireServer(p:GetAttribute("TavernInside") and "return" or "enter") end
 end)
 local function update()
  local inside=p:GetAttribute("TavernInside")==true
- button.Text=not remote and "Tavern unavailable" or (inside and "Return to Hacker Tycoon" or "Enter Tavern")
+ button.Text=(not remote or not remote:IsA("RemoteEvent")) and "Tavern unavailable" or (inside and "Return to Hacker Tycoon" or "Enter Tavern")
  button.BackgroundColor3=inside and Color3.fromRGB(91,53,39) or Color3.fromRGB(105,66,34)
- hud.Visible=inside hint.Visible=inside
+ applyVisibility() hint.Visible=inside and (not compact or not expanded)
  local count=p:GetAttribute("TavernServed") or 0
+ local balance=p:GetAttribute("TavernGold") or 0
+ local till=p:GetAttribute("TavernCash") or 0
+ local rank=p:GetAttribute("TavernLevel") or 1
+ local current={served=count,level=rank,total=balance+till}
+ if inside and previous then
+  local reward=nil
+  if rank>previous.level then reward="Level "..rank.." reached!"
+  elseif count>previous.served then reward="Guests served +"..(count-previous.served)
+  elseif current.total>previous.total then reward="Earnings +"..(current.total-previous.total).." gold" end
+  if reward then
+   feedbackSerial+=1 local ticket=feedbackSerial
+   feedbackText.Text=reward feedback.Visible=true
+   task.delay(2.5,function() if ticket==feedbackSerial then feedback.Visible=false end end)
+  end
+ end
+ previous=inside and current or nil
+ if not inside then feedbackSerial+=1 feedback.Visible=false end
  level.Text="INNKEEPER LEDGER  |  LEVEL "..tostring(p:GetAttribute("TavernLevel") or 1)
  wallet.Text=tostring(p:GetAttribute("TavernGold") or 0)
  cash.Text=tostring(p:GetAttribute("TavernCash") or 0)
@@ -105,14 +151,27 @@ local function update()
  rep.Text=tostring(p:GetAttribute("TavernReputation") or 0)
  local item=p:GetAttribute("TavernItem")
  order.Text="Holding: "..((item and item~="") and item or "None")
- upgrades.Text="Furniture: "..(p:GetAttribute("TavernFurniture") and "Fine" or "Basic").."  |  Patio: "..((p:GetAttribute("TavernExpansion") or 0)>0 and "Open" or "Locked")
+ upgrades.Text="Furniture: "..(p:GetAttribute("TavernFurniture") and "Fine" or (math.min(balance,40).."/40g")).."  |  Patio: "..((p:GetAttribute("TavernExpansion") or 0)>0 and "Open" or (math.min(balance,80).."/80g"))
  local crew=p:GetAttribute("TavernStaff") or ""
  local staffMessage="Staff: "..(crew~="" and crew or "None hired")
  if staff.Text~=staffMessage then staff.Text=staffMessage staff.Parent.CanvasPosition=Vector2.zero end
  local message=p:GetAttribute("TavernNotice") or "Prepare an order"
  if notice.Text~=message then notice.Text=message notice.Parent.CanvasPosition=Vector2.zero end
  notice.TextColor3=(p:GetAttribute("TavernStock") or 0)<=0 and Color3.fromRGB(255,184,125) or gold
- hintText.Text=count==0 and "Welcome, innkeeper! Prepare an order, serve a guest, then collect your earnings." or "Restock supplies, improve furniture, hire staff and expand your patio."
+ if item and item~="" then hintText.Text="Serve your "..item.." to a waiting guest."
+ elseif (p:GetAttribute("TavernStock") or 0)==0 then hintText.Text="Visit the supply crate to restock."
+ elseif till>=5 then hintText.Text="Collect your earnings at the cashbox."
+ elseif count==0 then hintText.Text="Check the kitchen order board, then prepare a guest order."
+ elseif not p:GetAttribute("TavernFurniture") and balance>=40 then hintText.Text="Furniture upgrade ready: visit the building ledger."
+ elseif (p:GetAttribute("TavernExpansion") or 0)==0 and balance>=80 then hintText.Text="Patio upgrade ready: visit the expansion ledger."
+ else hintText.Text="Check orders, serve guests and grow your tavern." end
 end
 for _,key in ipairs({"TavernGold","TavernServed","TavernLevel","TavernHasAle","TavernInside","TavernCash","TavernStock","TavernItem","TavernNotice","TavernFurniture","TavernExpansion","TavernReputation","TavernStaff"}) do p:GetAttributeChangedSignal(key):Connect(update) end
+storage.ChildAdded:Connect(function(child)
+ if child.Name=="TavernPrototypeTravel" then remote=child update() end
+end)
+storage.ChildRemoved:Connect(function(child)
+ if child==remote then remote=nil update() end
+end)
+remote=storage:FindFirstChild("TavernPrototypeTravel")
 update()
