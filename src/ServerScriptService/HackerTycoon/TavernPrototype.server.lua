@@ -135,19 +135,37 @@ local function prompt(p,action,object)
  local q=Instance.new("ProximityPrompt") q.ActionText=action q.ObjectText=object q.MaxActivationDistance=10 q.RequiresLineOfSight=false q.Parent=p return q
 end
 local accounts={}
+local expansion=0
+local furniture=false
+local menu={{name="Ale",price=10},{name="Bread",price=15},{name="Stew",price=22}}
+local function addPatio()
+ part("Patio floor",Vector3.new(30,1,14),Vector3.new(0,-.5,28),stone,Enum.Material.Cobblestone)
+ for _,x in ipairs({-9,9}) do
+  part("Patio table",Vector3.new(4,2.5,4),Vector3.new(x,1.25,27),wood)
+  part("Patio bench",Vector3.new(4,1.5,1.5),Vector3.new(x,.75,30),wood)
+  table.insert(seats,Vector3.new(x,2,30))
+ end
+end
 local function account(p)
- if not accounts[p] then accounts[p]={gold=0,served=0,level=1,ale=false,inside=false} end
+ if not accounts[p] then accounts[p]={gold=0,served=0,level=1,ale=false,inside=false,cash=0,stock=12,item="",readyAt=0,notice="Welcome to the Copper Mug"} end
  return accounts[p]
 end
 local function publish(p)
  local a=account(p)
  p:SetAttribute("TavernGold",a.gold) p:SetAttribute("TavernServed",a.served)
  p:SetAttribute("TavernInside",a.inside)
+ p:SetAttribute("TavernCash",a.cash)
+ p:SetAttribute("TavernStock",a.stock)
+ p:SetAttribute("TavernItem",a.item)
+ p:SetAttribute("TavernNotice",a.notice)
+ p:SetAttribute("TavernExpansion",expansion)
+ p:SetAttribute("TavernFurniture",furniture)
  p:SetAttribute("TavernLevel",a.level) p:SetAttribute("TavernHasAle",a.ale)
 end
 local function nearby(p,object)
  local hrp=p.Character and p.Character:FindFirstChild("HumanoidRootPart")
- return hrp and (hrp.Position-object.Position).Magnitude<=12
+ local h=p.Character and p.Character:FindFirstChildOfClass("Humanoid")
+ return h and h.Health>0 and hrp and (hrp.Position-object.Position).Magnitude<=12
 end
 local function livingCharacter(p)
  local c=p.Character
@@ -172,14 +190,14 @@ local function leave(p)
  c:PivotTo(a.returnTo)
  r.AssemblyLinearVelocity=Vector3.zero
  r.AssemblyAngularVelocity=Vector3.zero
- a.inside=false a.ale=false publish(p)
+ a.inside=false a.ale=false a.item="" publish(p)
 end
 -- Entry via chat keeps existing map and spawn behavior unchanged.
 local function setup(p)
  p.Chatted:Connect(function(message)
   if message:lower()=="!tavern" and not account(p).inside then enter(p) end
  end)
- p.CharacterAdded:Connect(function() account(p).inside=false account(p).ale=false publish(p) end)
+ p.CharacterAdded:Connect(function() account(p).inside=false account(p).ale=false account(p).item="" publish(p) end)
  publish(p)
 end
 Players.PlayerAdded:Connect(setup)
@@ -195,8 +213,70 @@ remote.OnServerEvent:Connect(function(p,action)
  if action=="enter" then enter(p) else leave(p) end
 end)
 remote.Parent=ReplicatedStorage
-prompt(counter,"Collect ale","Free ale").Triggered:Connect(function(p)
- local a=account(p) if a.inside and nearby(p,counter) then a.ale=true publish(p) end
+local function station(object,item,seconds)
+ prompt(object,"Prepare "..item,item.." station").Triggered:Connect(function(p)
+  local a=account(p)
+  if not a.inside or not nearby(p,object) then return end
+  if a.item~="" then a.notice="Serve your carried order first"
+  elseif a.stock<1 then a.notice="Restock at the supply crate"
+  elseif os.clock()<a.readyAt then a.notice="Preparation in progress"
+  else
+   a.stock-=1 a.readyAt=os.clock()+seconds a.notice="Preparing "..item
+   task.delay(seconds,function()
+    if accounts[p]~=a then return end
+    if a.inside and a.item=="" then a.item=item a.ale=item=="Ale" a.notice=item.." ready"
+    else a.stock+=1 end
+    a.readyAt=0 publish(p)
+   end)
+  end
+  publish(p)
+ end)
+end
+station(counter,"Ale",1)
+local bread=part("Bread board",Vector3.new(3,2.5,2),Vector3.new(-6,1.25,-5),wood)
+station(bread,"Bread",2)
+local stew=part("Stew stove",Vector3.new(3,2.5,2),Vector3.new(6,1.25,-5),iron,Enum.Material.Metal)
+station(stew,"Stew",3)
+local crate=part("Supply crate",Vector3.new(2,2,2),Vector3.new(12,1,-4),wood)
+prompt(crate,"Restock 12 (5 gold)","Supplies").Triggered:Connect(function(p)
+ local a=account(p)
+ if not a.inside or not nearby(p,crate) then return end
+ if a.gold>=5 and a.stock<=48 then a.gold-=5 a.stock+=12 a.notice="Supplies replenished"
+ elseif a.stock==0 and a.gold+a.cash<5 then a.stock=3 a.notice="Emergency supplies"
+ else a.notice="Need 5 gold and storage space" end
+ publish(p)
+end)
+local box=part("Cashbox",Vector3.new(2,1,1.5),Vector3.new(4,3.8,-9),dark)
+prompt(box,"Collect earnings","Cashbox").Triggered:Connect(function(p)
+ local a=account(p)
+ if not a.inside or not nearby(p,box) then return end
+ a.notice="Collected "..a.cash.." gold" a.gold+=a.cash a.cash=0 publish(p)
+end)
+local discard=part("Return tray",Vector3.new(2,1,2),Vector3.new(-4,1,-5),wood)
+prompt(discard,"Return carried item","Tray").Triggered:Connect(function(p)
+ local a=account(p)
+ if a.inside and nearby(p,discard) and a.item~="" then a.item="" a.ale=false a.stock+=1 a.notice="Item returned to supplies" publish(p) end
+end)
+local build=part("Building ledger",Vector3.new(2,2,2),Vector3.new(-12,1,10),dark)
+prompt(build,"Buy furniture (40 gold)","Building ledger").Triggered:Connect(function(p)
+ local a=account(p)
+ if not a.inside or not nearby(p,build) then return end
+ if not furniture and a.gold>=40 then
+  a.gold-=40 furniture=true
+  for _,x in ipairs({-9,9}) do
+   part("Fine bench back",Vector3.new(4,1.5,.3),Vector3.new(x,2.3,10),dark)
+  end
+  a.notice="Fine furniture installed"
+ else a.notice=furniture and "Furniture already installed" or "Need 40 gold" end
+ for player in pairs(accounts) do publish(player) end
+end)
+local patio=part("Expansion ledger",Vector3.new(2,2,2),Vector3.new(5,1,16),dark)
+prompt(patio,"Build patio (80 gold)","Expansion ledger").Triggered:Connect(function(p)
+ local a=account(p)
+ if not a.inside or not nearby(p,patio) then return end
+ if expansion==0 and a.gold>=80 then a.gold-=80 expansion=1 addPatio() a.notice="Patio opened: two extra guests"
+ else a.notice=expansion>0 and "Patio already built" or "Need 80 gold" end
+ for player in pairs(accounts) do publish(player) end
 end)
 local exit=part("Exit",Vector3.new(3,1,3),Vector3.new(0,.5,17),stone)
 prompt(exit,"Return","Hacker Tycoon").Triggered:Connect(function(p)
@@ -215,7 +295,7 @@ end)
 local occupied={}
 local function customer(index)
  occupied[index]=true
- local npc=part("Adventurer",Vector3.new(2,3,2),Vector3.new(0,2,16),({Color3.fromRGB(60,100,70),Color3.fromRGB(110,55,45),Color3.fromRGB(55,75,110),Color3.fromRGB(125,100,55)})[index],Enum.Material.SmoothPlastic)
+ local npc=part("Adventurer",Vector3.new(2,3,2),Vector3.new(0,2,16),({Color3.fromRGB(60,100,70),Color3.fromRGB(110,55,45),Color3.fromRGB(55,75,110),Color3.fromRGB(125,100,55)})[(index-1)%4+1],Enum.Material.SmoothPlastic)
  npc.CanCollide=false
  local head=part("Adventurer head",Vector3.new(1.5,1.5,1.5),Vector3.new(0,4.25,16),Color3.fromRGB(211,165,120),Enum.Material.SmoothPlastic)
  head.CanCollide=false
@@ -236,19 +316,23 @@ local function customer(index)
  local function move(pos)
   local duration=math.max(.25,(npc.Position-(origin+pos)).Magnitude/5)
   local t=TweenService:Create(npc,TweenInfo.new(duration,Enum.EasingStyle.Linear),{Position=origin+pos})
-  local h=TweenService:Create(head,TweenInfo.new(2,Enum.EasingStyle.Linear),{Position=origin+pos+Vector3.new(0,2.25,0)})
+  local h=TweenService:Create(head,TweenInfo.new(duration,Enum.EasingStyle.Linear),{Position=origin+pos+Vector3.new(0,2.25,0)})
   for _,d in ipairs(details) do
-   TweenService:Create(d.part,TweenInfo.new(2,Enum.EasingStyle.Linear),{Position=origin+pos+d.offset}):Play()
+   TweenService:Create(d.part,TweenInfo.new(duration,Enum.EasingStyle.Linear),{Position=origin+pos+d.offset}):Play()
   end
   t:Play() h:Play() t.Completed:Wait()
  end
  move(Vector3.new(0,2, seats[index].Z)) move(seats[index])
  local served=false
- local q=prompt(npc,"Serve ale","Thirsty adventurer")
+ local order=menu[rng:NextInteger(1,#menu)]
+ local q=prompt(npc,"Serve "..order.name,"Order: "..order.name)
  q.Triggered:Connect(function(p)
   local a=account(p)
-  if served or not a.inside or not a.ale or not nearby(p,npc) then return end
-  served=true q.Enabled=false a.ale=false a.gold+=10*a.level a.served+=1 publish(p)
+  if served or not a.inside or not nearby(p,npc) then return end
+  if a.item~=order.name then a.notice="Guest wants "..order.name publish(p) return end
+  served=true q.Enabled=false a.ale=false a.item=""
+  local reward=order.price*a.level+(furniture and 3 or 0)
+  a.cash+=reward a.served+=1 a.notice="Earned "..reward.." gold; collect at cashbox" publish(p)
  end)
  local deadline=os.clock()+60
  repeat task.wait(.5) until served or os.clock()>=deadline
