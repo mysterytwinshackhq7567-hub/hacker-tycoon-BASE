@@ -50,7 +50,13 @@ local function customer(index)
    d.part.CFrame=CFrame.new(position+rotation:VectorToWorldSpace(offset))*rotation*CFrame.Angles(angle,0,0)
   end
  end
- local function move(pos)
+ local owner=ctx.owner and Players:GetPlayerByUserId(ctx.owner)
+ local ownerAccount=owner and accounts[owner]
+ local visit=ownerAccount and ownerAccount.lastTravel
+ local function activeVisit()
+  return ownerAccount and accounts[owner]==ownerAccount and ownerAccount.inside and ownerAccount.lastTravel==visit and livingCharacter(owner)
+ end
+ local function move(pos,arriving)
   if not alive() then return false end
   local from=npc.Position
   local target=origin+pos
@@ -59,7 +65,7 @@ local function customer(index)
   local rotation=flat.Magnitude>.01 and CFrame.lookAt(Vector3.zero,flat.Unit) or npc.CFrame.Rotation
   local duration=math.max(.15,delta.Magnitude/speed)
   local started=os.clock()
-  while alive() do
+  while alive() and (not arriving or activeVisit()) do
    local elapsed=os.clock()-started
    local alpha=math.min(1,elapsed/duration)
    pose(from:Lerp(target,alpha),rotation,elapsed*9,false)
@@ -80,14 +86,13 @@ local function customer(index)
  local approach=Vector3.new(seat.X-math.sign(seat.X)*3.5,2,seat.Z)
  local sitPosition=origin+seat+Vector3.new(0,.65,.12)
  local facing=CFrame.lookAt(Vector3.zero,Vector3.new(0,0,-1))
- if not move(aisle) or not move(approach) then cleanup() return end
+ if not move(aisle,true) or not move(approach,true) or not activeVisit() then cleanup() return end
  -- Final short transition onto the bench, rather than walking through its seat.
  pose(sitPosition,facing,nil,true)
  local served=false
  local expired=false
  local deadline=os.clock()+patience
- local owner=ctx.owner and Players:GetPlayerByUserId(ctx.owner)
- if owner and accounts[owner] and accounts[owner].staff.Bard then deadline+=30 end
+ if ownerAccount.staff.Bard then deadline+=30 end
  local order=menu[rng:NextInteger(1,#menu)]
  local q=prompt(npc,"Serve "..order.name,"Order: "..order.name)
  local entry={name=order.name,done=false}
@@ -95,7 +100,7 @@ local function customer(index)
  local orderLabel=Instance.new("TextLabel") orderLabel.Size=UDim2.fromScale(1,1) orderLabel.BackgroundColor3=dark orderLabel.TextColor3=Color3.fromRGB(255,220,155) orderLabel.TextScaled=true orderLabel.Text=personality.." | "..order.name orderLabel.Parent=orderGui
  local function finish(p,automatic)
   local a=accounts[p]
-  if not a or p.UserId~=ctx.owner or not alive() or pending[index]~=entry or served or expired or os.clock()>=deadline or not a.inside or not livingCharacter(p) or (not automatic and not nearby(p,npc)) then return end
+  if not a or not activeVisit() or p~=owner or p.UserId~=ctx.owner or not alive() or pending[index]~=entry or served or expired or os.clock()>=deadline or not a.inside or not livingCharacter(p) or (not automatic and not nearby(p,npc)) then return end
   if not automatic and a.item~=order.name then a.notice="Guest wants "..order.name publish(p) return end
   local reward=order.price*a.level+(ctx.furniture and 3 or 0)+(a.staff.Bard and 5 or 0)
   served=true entry.done=true q.Enabled=false orderLabel.Text="Thank you! +"..reward.." gold"
@@ -108,7 +113,7 @@ local function customer(index)
  q.Triggered:Connect(function(p) finish(p,false) end)
  while not served and os.clock()<deadline and alive() do
   local remaining=math.max(0,math.ceil(deadline-os.clock()))
-  if not owner or not accounts[owner] or not accounts[owner].inside then break end
+  if not activeVisit() then break end
   pose(sitPosition,facing,os.clock()+index,true)
   orderLabel.Text=personality.." | "..order.name.."\n"..remaining.."s remaining"
   orderLabel.TextColor3=remaining<=10 and Color3.fromRGB(255,125,100) or Color3.fromRGB(255,220,155)
