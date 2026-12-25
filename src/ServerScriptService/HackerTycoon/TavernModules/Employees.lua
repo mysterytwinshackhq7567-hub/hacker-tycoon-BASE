@@ -7,6 +7,8 @@ local account,publish,nearby,prompt,livingCharacter=ctx.account,ctx.publish,ctx.
 local accounts,jobs,pending,menu,occupied=ctx.accounts,ctx.jobs,ctx.pending,ctx.menu,ctx.occupied
 local colors={Cook=Color3.fromRGB(170,140,85),Server=Color3.fromRGB(70,120,90),Manager=Color3.fromRGB(90,70,130),Quartermaster=Color3.fromRGB(105,75,45),Bard=Color3.fromRGB(140,55,85)}
 local figures={}
+local orderAge=setmetatable({}, {__mode="k"})
+local sequence=0
 local stations={Cook=Vector3.new(3,2,-4),Server=Vector3.new(0,2,4),Manager=Vector3.new(4,2,-6),Quartermaster=Vector3.new(12,2,-1),Bard=Vector3.new(-5,2,10)}
 local function staffFigure(role,i,p)
  local pos=Vector3.new(-18,1.5,-10+i*4)
@@ -15,7 +17,7 @@ local function staffFigure(role,i,p)
  body.CanCollide=false body:SetAttribute("StaffOwner",p.UserId)
  local head=part(role.." head",Vector3.new(1,1,1),pos+Vector3.new(0,1.75,0),Color3.fromRGB(210,170,125))
  head.CanCollide=false head:SetAttribute("StaffOwner",p.UserId)
- local gui=Instance.new("BillboardGui") gui.Size=UDim2.fromOffset(150,35) gui.StudsOffset=Vector3.new(0,2,0) gui.AlwaysOnTop=true gui.Parent=head
+ local gui=Instance.new("BillboardGui") gui.Size=UDim2.fromOffset(150,35) gui.StudsOffset=Vector3.new(0,2,0) gui.AlwaysOnTop=true gui.MaxDistance=45 gui.Parent=head
  local label=Instance.new("TextLabel") label.Size=UDim2.fromScale(1,1) label.BackgroundTransparency=1 label.TextColor3=Color3.new(1,1,1) label.TextScaled=true label.Text=role.." | "..p.DisplayName label.Parent=gui
  local figure={body,head}
  figures[figure]={label=label,home=body.Position,role=role,owner=p}
@@ -28,7 +30,7 @@ for i,job in ipairs(jobs) do
   local a=account(p)
   if not a.inside or not livingCharacter(p) or not nearby(p,desk) then return end
   if a.staff[role] then a.notice=role.." already hired"
-  elseif a.gold<cost then a.notice="Need "..cost.." gold"
+  elseif a.gold<cost then a.notice=role..": "..(cost-a.gold).." more gold needed"
   else a.gold-=cost a.staff[role]=staffFigure(role,i,p) a.notice=role.." hired" end
   publish(p)
  end)
@@ -92,7 +94,7 @@ local function inventory(a)
 end
 task.spawn(function()
  while root.Parent do
-  task.wait(4)
+  task.wait(1)
   for p,a in pairs(accounts) do
    if a.inside and livingCharacter(p) then
     if a.staffRoles then
@@ -115,11 +117,20 @@ task.spawn(function()
      end)
     end
     local demand={}
-    for _,order in pairs(pending) do if not order.done then demand[order.name]=true end end
+    local queue={}
+    for seatIndex,order in pairs(pending) do
+     if not order.done then
+      demand[order.name]=true
+      if not orderAge[order] then sequence+=1 orderAge[order]=sequence end
+      table.insert(queue,{seat=seatIndex,order=order})
+     end
+    end
+    table.sort(queue,function(x,y) return orderAge[x.order]<orderAge[y.order] end)
     for name,ready in pairs(a.prepared) do
      if ready and not demand[name] then a.prepared[name]=nil a.stock+=1 end
     end
-    for seatIndex,order in pairs(pending) do
+    for _,job in ipairs(queue) do
+     local seatIndex,order=job.seat,job.order
      if not order.done then
       local name=order.name
       if a.staff.Cook and a.stock>0 and not a.prepared[name] then
@@ -129,6 +140,12 @@ task.spawn(function()
         end
        end,({Ale=1,Bread=2,Stew=3,Roast=4})[name] or 1)
       end
+     end
+    end
+    for _,job in ipairs(queue) do
+     local seatIndex,order=job.seat,job.order
+     local name=order.name
+     if not order.done then
       if a.staff.Server and a.prepared[name] then
        activity(p,a,a.staff.Server,"Serving "..name,seats[seatIndex] and Vector3.new(seats[seatIndex].X*.65,2,seats[seatIndex].Z),function()
         if pending[seatIndex]==order and not order.done and a.prepared[name] then
