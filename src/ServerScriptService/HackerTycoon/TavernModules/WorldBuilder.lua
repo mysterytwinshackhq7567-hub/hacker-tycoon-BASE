@@ -128,6 +128,47 @@ for _,x in ipairs({-22,22}) do
   if z<20 then part("Fence rail",Vector3.new(.3,.4,5),Vector3.new(x,1.5,z+2.5),wood) end
  end
 end
+-- Decorative world details remain non-interactive; existing gameplay anchors stay unchanged.
+local function decoration(name,size,pos,color,material)
+ local p=part(name,size,pos,color,material)
+ p.CanCollide=false
+ p.CanTouch=false
+ p.CanQuery=false
+ return p
+end
+local brass=Color3.fromRGB(184,137,67)
+local linen=Color3.fromRGB(181,139,91)
+for _,z in ipairs({-8,0,8}) do
+ for _,x in ipairs({-15.1,15.1}) do
+  decoration("Timber wall stud",Vector3.new(.3,9,.35),Vector3.new(x,5,z),dark)
+  decoration("Iron wall sconce",Vector3.new(.8,.25,.8),Vector3.new(x,7,z),iron,Enum.Material.Metal)
+  local glowPart=decoration("Sconce flame",Vector3.new(.35,.7,.35),Vector3.new(x,7.5,z),Color3.fromRGB(255,164,59),Enum.Material.Neon)
+  local glowLight=Instance.new("PointLight")
+  glowLight.Color=glowPart.Color glowLight.Range=10 glowLight.Brightness=.65 glowLight.Shadows=true glowLight.Parent=glowPart
+ end
+end
+for _,z in ipairs({-10,10}) do
+ for _,x in ipairs({-12,12}) do
+  decoration("Ceiling cross timber",Vector3.new(7,.55,.55),Vector3.new(x,9.3,z),dark)
+ end
+end
+for _,x in ipairs({-9,9}) do
+ for _,z in ipairs({-2,6}) do
+  decoration("Table runner",Vector3.new(1.3,.04,3.2),Vector3.new(x,2.71,z),linen,Enum.Material.Fabric)
+  decoration("Candle base",Vector3.new(.45,.12,.45),Vector3.new(x+1,2.76,z-1),brass,Enum.Material.Metal)
+  local candle=decoration("Table candle",Vector3.new(.22,.65,.22),Vector3.new(x+1,3.12,z-1),Color3.fromRGB(244,223,177),Enum.Material.SmoothPlastic)
+  local wick=decoration("Candle flame",Vector3.new(.15,.25,.15),Vector3.new(x+1,3.57,z-1),Color3.fromRGB(255,187,74),Enum.Material.Neon)
+  local candleLight=Instance.new("PointLight")
+  candleLight.Color=wick.Color candleLight.Brightness=.35 candleLight.Range=6 candleLight.Parent=wick
+ end
+end
+for _,x in ipairs({-7,7}) do
+ decoration("Counter brass trim",Vector3.new(.22,.12,3.45),Vector3.new(x,3.33,-9),brass,Enum.Material.Metal)
+end
+for _,z in ipairs({-8,-4,0,4,8}) do
+ decoration("Roadside stone",Vector3.new(1,.35,1.2),Vector3.new(-5,-.52,25+z),stone,Enum.Material.Cobblestone)
+ decoration("Roadside stone",Vector3.new(1,.35,1.2),Vector3.new(5,-.52,25+z),stone,Enum.Material.Cobblestone)
+end
 local function addPatio()
  for _,x in ipairs({-14,14}) do
   for _,z in ipairs({23,33}) do part("Patio canopy post",Vector3.new(.7,7,.7),Vector3.new(x,3.5,z),dark) end
