@@ -20,3 +20,6 @@ The opt-in mapping creates a true BoolValue `StandaloneMode` beside the bootstra
 
 ### Order lifecycle stabilization
 Commit 61140fa invalidates pending entries on owner leave, inside-character reset and disconnect. Customers retain occupied seats until their own cleanup; no seat reuse is forced. Executed independent JS models: 1119 bounded ingredient cancellation cases and 5 order event sequences passed. These are arithmetic/state models, not Luau runtime tests. Gameplay-owned hiring handler still checks only live staff, not restored staffRoles before the first employee tick; route to Gameplay HQ for correction. Existing QA runner is not executed here. Studio acceptance must include rapid exit/reentry, reset/disconnect and restored staff hiring.
+
+### Nuclear integration checkpoint
+PRs 27, 28 and 25 merged with expected heads. Bootstrap 6ae82af adds standalone first-spawn entry (only until a successful entry establishes returnTo), guarded character identity and non-creating publish. Manual return and subsequent respawn lobby retained. 671 independent restock model cases passed; no Luau runtime or Rojo build executed. Earlier manual-entry-only standalone statement is superseded. Duplicate restored-role hiring remains gameplay-owned until verified fixed.
