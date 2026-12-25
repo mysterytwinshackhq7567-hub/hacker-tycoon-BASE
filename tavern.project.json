@@ -1,0 +1,62 @@
+{
+  "name": "TavernTycoon",
+  "tree": {
+    "$className": "DataModel",
+    "ServerScriptService": {
+      "Tavern": {
+        "$className": "Folder",
+        "TavernPrototype": {
+          "$path": "src/ServerScriptService/HackerTycoon/TavernPrototype.server.lua"
+        },
+        "TavernModules": {
+          "$path": "src/ServerScriptService/HackerTycoon/TavernModules"
+        }
+      }
+    },
+    "StarterPlayer": {
+      "$className": "StarterPlayer",
+      "StarterPlayerScripts": {
+        "$className": "StarterPlayerScripts",
+        "TavernPrototype": {
+          "$path": "src/StarterPlayer/StarterPlayerScripts/TavernPrototype.client.lua"
+        }
+      }
+    },
+    "Workspace": {
+      "$className": "Workspace",
+      "Lobby": {
+        "$className": "Part",
+        "$properties": {
+          "Anchored": true,
+          "Size": [
+            64,
+            1,
+            64
+          ],
+          "Position": [
+            0,
+            -0.5,
+            0
+          ]
+        }
+      },
+      "SpawnLocation": {
+        "$className": "SpawnLocation",
+        "$properties": {
+          "Anchored": true,
+          "Position": [
+            0,
+            0.5,
+            0
+          ],
+          "Size": [
+            6,
+            1,
+            6
+          ],
+          "Neutral": true
+        }
+      }
+    }
+  }
+}
