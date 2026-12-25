@@ -113,7 +113,7 @@ button.Activated:Connect(function()
 end)
 local function update()
  local inside=p:GetAttribute("TavernInside")==true
- button.Text=(not remote or not remote:IsA("RemoteEvent")) and "Tavern unavailable" or (inside and "Return to Hacker Tycoon" or "Enter Tavern")
+ button.Text=(not remote or not remote:IsA("RemoteEvent")) and "Tavern unavailable" or (inside and (p:GetAttribute("TavernStandalone") and "Return to lobby" or "Return to Hacker Tycoon") or "Enter Tavern")
  button.BackgroundColor3=inside and Color3.fromRGB(91,53,39) or Color3.fromRGB(105,66,34)
  applyVisibility() hint.Visible=inside and (not compact or not expanded)
  local count=p:GetAttribute("TavernServed") or 0
