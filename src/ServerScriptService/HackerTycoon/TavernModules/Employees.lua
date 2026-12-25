@@ -74,8 +74,18 @@ local function activity(p,a,figure,message,destination,complete,workSeconds,stil
    for i,d in ipairs(data.details) do
     local angle=0
     if i<=4 and phase then
-     if working then angle=i<=2 and (-.55+math.sin(phase+i)*.35) or 0
-     else angle=math.sin(phase+(i%2)*math.pi)*.4 end
+     if working then
+      if i<=2 then
+       if message=="Cooking Ale" then angle=-.8+math.sin(phase*.6)*.2
+       elseif message=="Cooking Bread" then angle=-.65+math.sin(phase+i*math.pi)*.45
+       elseif message=="Cooking Stew" then angle=-.65+math.sin(phase)*.3
+       elseif message=="Cooking Roast" then angle=-.45+math.sin(phase*.5+i)*.5
+       elseif data.role=="Server" then angle=-1.1
+       elseif data.role=="Bard" then angle=-.4+math.sin(phase*1.3+i)*.65
+       elseif data.role=="Quartermaster" then angle=-.9+math.sin(phase*.6)*.25
+       else angle=-.35+math.sin(phase*.8+i)*.2 end
+      end
+     else angle=(data.role=="Server" and i<=2) and -.85 or math.sin(phase+(i%2)*math.pi)*.4 end
     end
     d.obj.CFrame=CFrame.new(pos+rotation:VectorToWorldSpace(d.offset))*rotation*CFrame.Angles(angle,0,0)
    end
@@ -117,18 +127,21 @@ local function activity(p,a,figure,message,destination,complete,workSeconds,stil
      if complete then complete() publish(p) end
     end
    end
-   if valid() then route(data.home,false) end
+   if valid() and data.role~="Cook" and data.role~="Server" then route(data.home,false) end
   end)
   if not ok then warn("[Tavern staff] "..tostring(err)) end
   if figures[figure]==data and figure[1].Parent and figure[2].Parent then
-   figure[1].Position=data.home
-   figure[2].Position=data.home+Vector3.new(0,1.75,0)
-   for _,d in ipairs(data.details) do if d.obj.Parent then d.obj.CFrame=CFrame.new(data.home+d.offset) end end
-   figure[1].CFrame=CFrame.new(data.home) figure[2].CFrame=CFrame.new(data.home+Vector3.new(0,1.75,0))
+   local keepPosition=valid() and (data.role=="Cook" or data.role=="Server")
+   local resting=keepPosition and figure[1].Position or data.home
+   local facing=keepPosition and figure[1].CFrame.Rotation or CFrame.identity
+   figure[1].CFrame=CFrame.new(resting)*facing
+   figure[2].CFrame=CFrame.new(resting+Vector3.new(0,1.75,0))*facing
+   for _,d in ipairs(data.details) do if d.obj.Parent then d.obj.CFrame=CFrame.new(resting+facing:VectorToWorldSpace(d.offset))*facing end end
    if data.label.Parent then data.label.Text=data.role.." | Ready" end
   end
   data.busy=false
  end)
+ return true
 end
 local function inventory(a)
  local n=a.stock+(a.item~="" and 1 or 0)+(a.readyAt>0 and 1 or 0)
@@ -179,13 +192,14 @@ task.spawn(function()
      if not order.done then
       local name=order.name
       if a.staff.Cook and a.stock>0 and not a.prepared[name] then
-       activity(p,a,a.staff.Cook,"Cooking "..name,({Ale=Vector3.new(0,2,-6),Bread=Vector3.new(-6,2,-3),Stew=Vector3.new(6,2,-3),Roast=Vector3.new(10,2,0)})[name],function()
+       local assigned=activity(p,a,a.staff.Cook,"Cooking "..name,({Ale=Vector3.new(0,2,-6),Bread=Vector3.new(-6,2,-3),Stew=Vector3.new(6,2,-3),Roast=Vector3.new(10,2,0)})[name],function()
         if pending[seatIndex]==order and not order.done and a.stock>0 and not a.prepared[name] then
          a.stock-=1 a.prepared[name]=true a.notice="Cook prepared "..name
         end
        end,({Ale=1,Bread=2,Stew=3,Roast=4})[name] or 1,function()
         return pending[seatIndex]==order and not order.done and a.stock>0 and not a.prepared[name]
        end)
+       if assigned then break end
       end
      end
     end
