@@ -139,9 +139,15 @@ local accounts={}
 local expansion=0
 local jobs={{"Cook",45},{"Server",65},{"Bard",90},{"Quartermaster",110},{"Manager",150}}
 local pending={}
+local owner=nil
+local savedSession={}
 local furniture=false
 local menu={{name="Ale",price=10},{name="Bread",price=15},{name="Stew",price=22},{name="Roast",price=30}}
 local function addPatio()
+ for _,x in ipairs({-14,14}) do
+  for _,z in ipairs({23,33}) do part("Patio canopy post",Vector3.new(.7,7,.7),Vector3.new(x,3.5,z),dark) end
+ end
+ part("Patio canopy",Vector3.new(30,.5,12),Vector3.new(0,7,28),Color3.fromRGB(120,55,40),Enum.Material.Fabric)
  part("Patio floor",Vector3.new(30,1,14),Vector3.new(0,-.5,28),stone,Enum.Material.Cobblestone)
  for _,x in ipairs({-9,9}) do
   part("Patio table",Vector3.new(4,2.5,4),Vector3.new(x,1.25,27),wood)
@@ -151,7 +157,10 @@ local function addPatio()
 end
 local function account(p)
  if not accounts[p] then accounts[p]={gold=0,served=0,level=1,ale=false,inside=false,cash=0,stock=12,item="",readyAt=0,notice="Welcome to the Copper Mug",staff={},reputation=0,prepared={}} end
- return accounts[p]
+ local a=accounts[p]
+ local saved=savedSession[p.UserId]
+ if saved then for k,v in pairs(saved) do a[k]=v end savedSession[p.UserId]=nil end
+ return a
 end
 local function publish(p)
  local a=account(p)
@@ -184,6 +193,8 @@ local function enter(p)
  local a=account(p)
  local c,r=livingCharacter(p)
  if not c or a.inside then return end
+ if owner and owner~=p then a.notice="Tavern occupied by another player" publish(p) return end
+ owner=p
  a.returnTo=c:GetPivot()
  c:PivotTo(CFrame.new(origin+Vector3.new(0,4,10)))
  r.AssemblyLinearVelocity=Vector3.zero
@@ -208,7 +219,12 @@ local function setup(p)
  publish(p)
 end
 Players.PlayerAdded:Connect(setup)
-Players.PlayerRemoving:Connect(function(p) accounts[p]=nil end)
+Players.PlayerRemoving:Connect(function(p)
+ local a=accounts[p]
+ if a then savedSession[p.UserId]={gold=a.gold,cash=a.cash,stock=a.stock+(a.item~="" and 1 or 0)+(a.readyAt>0 and 1 or 0),served=a.served,level=a.level,reputation=a.reputation,staffRoles={}} for role in pairs(a.staff) do table.insert(savedSession[p.UserId].staffRoles,role) end end
+ if owner==p then owner=nil end
+ accounts[p]=nil
+end)
 for _,p in ipairs(Players:GetPlayers()) do setup(p) end
 local remote=Instance.new("RemoteEvent")
 remote.Name="TavernPrototypeTravel"
@@ -334,6 +350,10 @@ task.spawn(function()
   task.wait(4)
   for p,a in pairs(accounts) do
    if a.inside and livingCharacter(p) then
+    if a.staffRoles then
+     for i,job in ipairs(jobs) do if table.find(a.staffRoles,job[1]) then a.staff[job[1]]=staffFigure(job[1],i,p) end end
+     a.staffRoles=nil
+    end
     if a.staff.Manager and a.cash>0 then a.gold+=a.cash a.cash=0 end
     if a.staff.Quartermaster and a.stock<=3 and a.gold>=5 then a.gold-=5 a.stock+=12 end
     for _,order in pairs(pending) do
@@ -387,11 +407,13 @@ local function customer(index)
  local order=menu[rng:NextInteger(1,#menu)]
  local q=prompt(npc,"Serve "..order.name,"Order: "..order.name)
  local entry={name=order.name,done=false}
+ local orderGui=Instance.new("BillboardGui") orderGui.Size=UDim2.fromOffset(130,35) orderGui.StudsOffset=Vector3.new(0,2,0) orderGui.AlwaysOnTop=true orderGui.Parent=head
+ local orderLabel=Instance.new("TextLabel") orderLabel.Size=UDim2.fromScale(1,1) orderLabel.BackgroundColor3=dark orderLabel.TextColor3=Color3.fromRGB(255,220,155) orderLabel.TextScaled=true orderLabel.Text=order.name orderLabel.Parent=orderGui
  local function finish(p,automatic)
   local a=account(p)
   if served or not a.inside or not livingCharacter(p) or (not automatic and not nearby(p,npc)) then return end
   if not automatic and a.item~=order.name then a.notice="Guest wants "..order.name publish(p) return end
-  served=true entry.done=true q.Enabled=false
+  served=true entry.done=true q.Enabled=false orderLabel.Text="Thank you!"
   if not automatic then a.ale=false a.item="" end
   local reward=order.price*a.level+(furniture and 3 or 0)+(a.staff.Bard and 5 or 0)
   a.reputation+=1
@@ -399,7 +421,7 @@ local function customer(index)
  end
  entry.finish=finish pending[index]=entry
  q.Triggered:Connect(function(p) finish(p,false) end)
- local deadline=os.clock()+60
+ local deadline=os.clock()+((owner and account(owner).staff.Bard) and 90 or 60)
  repeat task.wait(.5) until served or os.clock()>=deadline
  entry.done=true pending[index]=nil
  q:Destroy()
