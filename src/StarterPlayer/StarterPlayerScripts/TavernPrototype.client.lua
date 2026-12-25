@@ -70,6 +70,40 @@ local hint=frame(gui,"TavernOnboarding",0,138,420,52,ink)
 hint.AnchorPoint=Vector2.new(.5,0) hint.Position=UDim2.new(.5,0,0,138)
 local hintText=text(hint,"Guide",8,2,404,48,15,cream,Enum.Font.Garamond)
 hintText.TextXAlignment=Enum.TextXAlignment.Center
+local feedback=frame(gui,"ProgressFeedback",0,0,280,40,panel)
+feedback.AnchorPoint=Vector2.new(.5,0) feedback.Position=UDim2.new(.5,0,0,198) feedback.Visible=false
+local feedbackText=text(feedback,"Reward",8,2,264,36,17,gold,Enum.Font.GothamBold)
+feedbackText.TextXAlignment=Enum.TextXAlignment.Center
+local feedbackSerial=0
+local previous=nil
+local command=frame(gui,"BusinessCommand",0,0,340,326,ink)
+command.AnchorPoint=Vector2.new(0,1) command.Visible=false
+local commandScale=Instance.new("UIScale") commandScale.Parent=command
+local commandTitle=text(command,"Title",12,4,316,28,22,gold,Enum.Font.Garamond)
+commandTitle.Text="BUSINESS COMMAND"
+local summary=text(command,"Funds",12,34,316,36,15,cream)
+local recipeTitle=text(command,"RecipeTitle",12,74,316,20,13,gold)
+recipeTitle.Text="RECIPE REFERENCE | BASE VALUES"
+for i,recipe in ipairs({{"Ale",10,1},{"Bread",15,2},{"Stew",22,3},{"Roast",30,4}}) do
+ local line=text(command,"Recipe"..i,12,94+(i-1)*22,316,22,14,cream)
+ line.Text=recipe[1].."  |  "..recipe[2].."g  |  "..recipe[3].."s"
+end
+local function progress(name,y)
+ local caption=text(command,name,12,y,316,22,14,cream)
+ local track=frame(command,name.."Track",12,y+23,316,8,panel)
+ local fill=frame(track,"Fill",0,0,0,8,gold)
+ return caption,fill
+end
+local furnitureLabel,furnitureFill=progress("Furniture",184)
+local patioLabel,patioFill=progress("Patio",224)
+local advice=text(command,"Advice",12,264,316,50,13,muted)
+advice.Text="Purchases use wallet gold. Check the kitchen order board for current demand."
+local commandButton=Instance.new("TextButton")
+commandButton.Name="CommandToggle" commandButton.AnchorPoint=Vector2.new(0,1)
+commandButton.Size=UDim2.fromOffset(140,44) commandButton.BackgroundColor3=panel
+commandButton.TextColor3=cream commandButton.Font=Enum.Font.GothamBold commandButton.TextSize=14
+commandButton.Parent=gui commandButton.Visible=false
+local commandOpen=false
 local cameraConnection
 local compact=false
 local expanded=true
@@ -79,12 +113,23 @@ toggle.Size=UDim2.fromOffset(140,44) toggle.BackgroundColor3=panel toggle.TextCo
 local toggleCorner=Instance.new("UICorner") toggleCorner.CornerRadius=UDim.new(0,6) toggleCorner.Parent=toggle
 local function applyVisibility()
  local inside=p:GetAttribute("TavernInside")==true
- hud.Visible=inside and (not compact or expanded)
- toggle.Visible=inside and compact
+ if not inside then commandOpen=false end
+ hud.Visible=inside and not commandOpen and (not compact or expanded)
+ command.Visible=inside and commandOpen
+ commandButton.Visible=inside
+ commandButton.Text=commandOpen and "Close business" or "Business"
+ commandButton.Position=UDim2.new(0,compact and 160 or 12,1,-12)
+ if not compact and not commandOpen then commandButton.Position=UDim2.new(0,12,1,-math.floor(326*scale.Scale)-24) end
+ command.Position=UDim2.new(0,12,1,-64)
+ toggle.Visible=inside and compact and not commandOpen
  toggle.Text=expanded and "Hide ledger" or "Open ledger"
  hud.Position=UDim2.new(0,12,1,compact and -64 or -12)
 end
 toggle.Activated:Connect(function() expanded=not expanded applyVisibility() hint.Visible=p:GetAttribute("TavernInside")==true and (not compact or not expanded) end)
+commandButton.Activated:Connect(function()
+ commandOpen=not commandOpen
+ applyVisibility()
+end)
 local function fitHUD()
  local v=workspace.CurrentCamera and workspace.CurrentCamera.ViewportSize or Vector2.new(1280,720)
  local wasCompact=compact
@@ -92,11 +137,15 @@ local function fitHUD()
  if compact and not wasCompact then expanded=false end
  local top=compact and 64 or 200
  scale.Scale=math.max(.1,math.min(1,(v.X-24)/340,(v.Y-top-(compact and 76 or 24))/326))
+ commandScale.Scale=math.max(.1,math.min(1,(v.X-24)/340,(v.Y-140)/326))
  applyVisibility()
  hint.Visible=p:GetAttribute("TavernInside")==true and (not compact or not expanded)
  button.Size=UDim2.fromOffset(math.min(240,math.max(80,v.X-24)),48)
  hint.Size=UDim2.fromOffset(math.max(1,math.min(420,v.X-24)),52)
  hintText.Size=UDim2.new(1,-16,1,-4)
+ feedback.Size=UDim2.fromOffset(math.min(280,math.max(1,v.X-24)),40)
+ feedbackText.Size=UDim2.new(1,-16,1,-4)
+ feedback.Position=UDim2.new(.5,0,0,compact and 120 or 198)
  button.Position=UDim2.new(.5,0,0,compact and 8 or 80)
  hint.Position=UDim2.new(.5,0,0,compact and 62 or 138)
 end
@@ -117,6 +166,30 @@ local function update()
  button.BackgroundColor3=inside and Color3.fromRGB(91,53,39) or Color3.fromRGB(105,66,34)
  applyVisibility() hint.Visible=inside and (not compact or not expanded)
  local count=p:GetAttribute("TavernServed") or 0
+ local balance=p:GetAttribute("TavernGold") or 0
+ local till=p:GetAttribute("TavernCash") or 0
+ local rank=p:GetAttribute("TavernLevel") or 1
+ summary.Text="Wallet "..balance.."g  |  Cashbox "..till.."g\nCombined funds: "..(balance+till).."g"
+ local function setProgress(label,fill,name,cost,owned)
+  label.Text=name..": "..(owned and "Installed" or (math.min(balance,cost).."/"..cost.."g"))
+  fill.Size=UDim2.new(owned and 1 or math.clamp(balance/cost,0,1),0,1,0)
+ end
+ setProgress(furnitureLabel,furnitureFill,"Fine furniture",40,p:GetAttribute("TavernFurniture")==true)
+ setProgress(patioLabel,patioFill,"Patio expansion",80,(p:GetAttribute("TavernExpansion") or 0)>0)
+ local current={served=count,level=rank,total=balance+till}
+ if inside and previous then
+  local reward=nil
+  if rank>previous.level then reward="Level "..rank.." reached!"
+  elseif count>previous.served then reward="Guests served +"..(count-previous.served)
+  elseif current.total>previous.total then reward="Earnings +"..(current.total-previous.total).." gold" end
+  if reward then
+   feedbackSerial+=1 local ticket=feedbackSerial
+   feedbackText.Text=reward feedback.Visible=true
+   task.delay(2.5,function() if ticket==feedbackSerial then feedback.Visible=false end end)
+  end
+ end
+ previous=inside and current or nil
+ if not inside then feedbackSerial+=1 feedback.Visible=false end
  level.Text="INNKEEPER LEDGER  |  LEVEL "..tostring(p:GetAttribute("TavernLevel") or 1)
  wallet.Text=tostring(p:GetAttribute("TavernGold") or 0)
  cash.Text=tostring(p:GetAttribute("TavernCash") or 0)
@@ -125,14 +198,20 @@ local function update()
  rep.Text=tostring(p:GetAttribute("TavernReputation") or 0)
  local item=p:GetAttribute("TavernItem")
  order.Text="Holding: "..((item and item~="") and item or "None")
- upgrades.Text="Furniture: "..(p:GetAttribute("TavernFurniture") and "Fine" or "Basic").."  |  Patio: "..((p:GetAttribute("TavernExpansion") or 0)>0 and "Open" or "Locked")
+ upgrades.Text="Furniture: "..(p:GetAttribute("TavernFurniture") and "Fine" or (math.min(balance,40).."/40g")).."  |  Patio: "..((p:GetAttribute("TavernExpansion") or 0)>0 and "Open" or (math.min(balance,80).."/80g"))
  local crew=p:GetAttribute("TavernStaff") or ""
  local staffMessage="Staff: "..(crew~="" and crew or "None hired")
  if staff.Text~=staffMessage then staff.Text=staffMessage staff.Parent.CanvasPosition=Vector2.zero end
  local message=p:GetAttribute("TavernNotice") or "Prepare an order"
  if notice.Text~=message then notice.Text=message notice.Parent.CanvasPosition=Vector2.zero end
  notice.TextColor3=(p:GetAttribute("TavernStock") or 0)<=0 and Color3.fromRGB(255,184,125) or gold
- hintText.Text=count==0 and "Welcome, innkeeper! Prepare an order, serve a guest, then collect your earnings." or "Restock supplies, improve furniture, hire staff and expand your patio."
+ if item and item~="" then hintText.Text="Serve your "..item.." to a waiting guest."
+ elseif (p:GetAttribute("TavernStock") or 0)==0 then hintText.Text="Visit the supply crate to restock."
+ elseif till>=5 then hintText.Text="Collect your earnings at the cashbox."
+ elseif count==0 then hintText.Text="Check the kitchen order board, then prepare a guest order."
+ elseif not p:GetAttribute("TavernFurniture") and balance>=40 then hintText.Text="Furniture upgrade ready: visit the building ledger."
+ elseif (p:GetAttribute("TavernExpansion") or 0)==0 and balance>=80 then hintText.Text="Patio upgrade ready: visit the expansion ledger."
+ else hintText.Text="Check orders, serve guests and grow your tavern." end
 end
 for _,key in ipairs({"TavernGold","TavernServed","TavernLevel","TavernHasAle","TavernInside","TavernCash","TavernStock","TavernItem","TavernNotice","TavernFurniture","TavernExpansion","TavernReputation","TavernStaff"}) do p:GetAttributeChangedSignal(key):Connect(update) end
 storage.ChildAdded:Connect(function(child)
