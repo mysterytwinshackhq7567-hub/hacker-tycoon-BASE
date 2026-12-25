@@ -21,7 +21,8 @@ local function text(parent,name,x,y,w,h,size,color,font)
  local t=Instance.new("TextLabel")
  t.Name=name t.Position=UDim2.fromOffset(x,y) t.Size=UDim2.fromOffset(w,h)
  t.BackgroundTransparency=1 t.TextColor3=color t.TextSize=size t.Font=font or Enum.Font.GothamMedium
- t.TextXAlignment=Enum.TextXAlignment.Left t.TextWrapped=true t.Parent=parent
+ t.TextXAlignment=Enum.TextXAlignment.Left t.TextWrapped=true t.TextScaled=true t.Parent=parent
+ local limit=Instance.new("UITextSizeConstraint") limit.MinTextSize=10 limit.MaxTextSize=size limit.Parent=t
  return t
 end
 local hud=frame(gui,"InnkeeperLedger",12,0,340,326,ink)
@@ -44,8 +45,18 @@ local served=metric("SERVED",120,114,100)
 local rep=metric("REPUTATION",228,114,100)
 local order=text(hud,"Order",12,168,316,24,15,cream)
 local upgrades=text(hud,"Upgrades",12,193,316,22,13,muted)
-local staff=text(hud,"Staff",12,216,316,40,13,cream)
-local notice=text(hud,"Notice",12,260,316,56,14,gold)
+local function scrollText(name,y,h,size,color)
+ local scroll=Instance.new("ScrollingFrame")
+ scroll.Name=name.."Scroll" scroll.Position=UDim2.fromOffset(12,y) scroll.Size=UDim2.fromOffset(316,h)
+ scroll.BackgroundTransparency=1 scroll.BorderSizePixel=0 scroll.ScrollBarThickness=4
+ scroll.ScrollingDirection=Enum.ScrollingDirection.Y scroll.AutomaticCanvasSize=Enum.AutomaticSize.Y
+ scroll.CanvasSize=UDim2.fromOffset(0,0) scroll.Parent=hud
+ local t=text(scroll,name,0,0,306,h,size,color)
+ t.TextScaled=false t.AutomaticSize=Enum.AutomaticSize.Y t.TextYAlignment=Enum.TextYAlignment.Top
+ return t
+end
+local staff=scrollText("Staff",216,40,13,cream)
+local notice=scrollText("Notice",260,56,14,gold)
 local remote=game:GetService("ReplicatedStorage"):WaitForChild("TavernPrototypeTravel",15)
 local button=Instance.new("TextButton")
 button.Name="TavernTravel" button.AnchorPoint=Vector2.new(.5,0)
@@ -61,7 +72,9 @@ hintText.TextXAlignment=Enum.TextXAlignment.Center
 local cameraConnection
 local function fitHUD()
  local v=workspace.CurrentCamera and workspace.CurrentCamera.ViewportSize or Vector2.new(1280,720)
- scale.Scale=math.min(1,math.max(.45,(v.X-24)/340),math.max(.45,(v.Y-200)/326))
+ local top=v.Y<500 and 120 or 200
+ scale.Scale=math.max(.1,math.min(1,(v.X-24)/340,(v.Y-top-24)/326))
+ button.Size=UDim2.fromOffset(math.min(240,math.max(80,v.X-24)),48)
  hint.Size=UDim2.fromOffset(math.min(420,v.X-24),52)
  hintText.Size=UDim2.new(1,-16,1,-4)
  button.Position=UDim2.new(.5,0,0,v.Y<500 and 8 or 80)
@@ -94,8 +107,11 @@ local function update()
  order.Text="Holding: "..((item and item~="") and item or "None")
  upgrades.Text="Furniture: "..(p:GetAttribute("TavernFurniture") and "Fine" or "Basic").."  |  Patio: "..((p:GetAttribute("TavernExpansion") or 0)>0 and "Open" or "Locked")
  local crew=p:GetAttribute("TavernStaff") or ""
- staff.Text="Staff: "..(crew~="" and crew or "None hired")
- notice.Text=p:GetAttribute("TavernNotice") or "Prepare an order"
+ local staffMessage="Staff: "..(crew~="" and crew or "None hired")
+ if staff.Text~=staffMessage then staff.Text=staffMessage staff.Parent.CanvasPosition=Vector2.zero end
+ local message=p:GetAttribute("TavernNotice") or "Prepare an order"
+ if notice.Text~=message then notice.Text=message notice.Parent.CanvasPosition=Vector2.zero end
+ notice.TextColor3=(p:GetAttribute("TavernStock") or 0)<=0 and Color3.fromRGB(255,184,125) or gold
  hintText.Text=count==0 and "Welcome, innkeeper! Prepare an order, serve a guest, then collect your earnings." or "Restock supplies, improve furniture, hire staff and expand your patio."
 end
 for _,key in ipairs({"TavernGold","TavernServed","TavernLevel","TavernHasAle","TavernInside","TavernCash","TavernStock","TavernItem","TavernNotice","TavernFurniture","TavernExpansion","TavernReputation","TavernStaff"}) do p:GetAttributeChangedSignal(key):Connect(update) end
