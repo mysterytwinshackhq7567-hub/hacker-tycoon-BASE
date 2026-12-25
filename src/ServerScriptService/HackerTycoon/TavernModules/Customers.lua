@@ -7,6 +7,9 @@ local account,publish,nearby,prompt,livingCharacter=ctx.account,ctx.publish,ctx.
 local accounts,jobs,pending,menu,occupied=ctx.accounts,ctx.jobs,ctx.pending,ctx.menu,ctx.occupied
 local function customer(index)
  occupied[index]=true
+ local personality=({"Traveler","Mercenary","Merchant","Pilgrim"})[rng:NextInteger(1,4)]
+ local speed=rng:NextNumber(4.5,6)
+ local patience=rng:NextInteger(55,75)
  local npc=part("Adventurer",Vector3.new(2,3,2),Vector3.new(0,2,16),({Color3.fromRGB(60,100,70),Color3.fromRGB(110,55,45),Color3.fromRGB(55,75,110),Color3.fromRGB(125,100,55)})[(index-1)%4+1],Enum.Material.SmoothPlastic)
  npc.CanCollide=false
  local head=part("Adventurer head",Vector3.new(1.5,1.5,1.5),Vector3.new(0,4.25,16),Color3.fromRGB(211,165,120),Enum.Material.SmoothPlastic)
@@ -26,24 +29,42 @@ local function customer(index)
   table.insert(details,{part=detail,offset=spec[3]})
  end
  local function move(pos)
-  local duration=math.max(.25,(npc.Position-(origin+pos)).Magnitude/5)
+  local duration=math.max(.25,(npc.Position-(origin+pos)).Magnitude/speed)
   local t=TweenService:Create(npc,TweenInfo.new(duration,Enum.EasingStyle.Linear),{Position=origin+pos})
   local h=TweenService:Create(head,TweenInfo.new(duration,Enum.EasingStyle.Linear),{Position=origin+pos+Vector3.new(0,2.25,0)})
   for _,d in ipairs(details) do
    TweenService:Create(d.part,TweenInfo.new(duration,Enum.EasingStyle.Linear),{Position=origin+pos+d.offset}):Play()
   end
-  t:Play() h:Play() t.Completed:Wait()
+  t:Play() h:Play()
+  local walking=true
+  task.spawn(function()
+   local phase=0
+   while walking and npc.Parent do
+    phase+=.65
+    for j=1,4 do
+     local d=details[j]
+     if d.part.Parent then d.part.Orientation=Vector3.new(math.sin(phase+j*math.pi)*18,0,0) end
+    end
+    task.wait(.08)
+   end
+  end)
+  t.Completed:Wait() walking=false
+  for j=1,4 do if details[j].part.Parent then details[j].part.Orientation=Vector3.zero end end
  end
  move(Vector3.new(0,2,seats[index].Z)) move(seats[index])
  local served=false
+ local expired=false
+ local deadline=os.clock()+patience
+ local owner=ctx.owner and Players:GetPlayerByUserId(ctx.owner)
+ if owner and account(owner).staff.Bard then deadline+=30 end
  local order=menu[rng:NextInteger(1,#menu)]
  local q=prompt(npc,"Serve "..order.name,"Order: "..order.name)
  local entry={name=order.name,done=false}
- local orderGui=Instance.new("BillboardGui") orderGui.Size=UDim2.fromOffset(130,35) orderGui.StudsOffset=Vector3.new(0,2,0) orderGui.AlwaysOnTop=true orderGui.Parent=head
- local orderLabel=Instance.new("TextLabel") orderLabel.Size=UDim2.fromScale(1,1) orderLabel.BackgroundColor3=dark orderLabel.TextColor3=Color3.fromRGB(255,220,155) orderLabel.TextScaled=true orderLabel.Text=order.name orderLabel.Parent=orderGui
+ local orderGui=Instance.new("BillboardGui") orderGui.Size=UDim2.fromOffset(170,48) orderGui.StudsOffset=Vector3.new(0,2,0) orderGui.AlwaysOnTop=true orderGui.Parent=head
+ local orderLabel=Instance.new("TextLabel") orderLabel.Size=UDim2.fromScale(1,1) orderLabel.BackgroundColor3=dark orderLabel.TextColor3=Color3.fromRGB(255,220,155) orderLabel.TextScaled=true orderLabel.Text=personality.." | "..order.name orderLabel.Parent=orderGui
  local function finish(p,automatic)
   local a=account(p)
-  if served or not a.inside or not livingCharacter(p) or (not automatic and not nearby(p,npc)) then return end
+  if served or expired or os.clock()>=deadline or not a.inside or not livingCharacter(p) or (not automatic and not nearby(p,npc)) then return end
   if not automatic and a.item~=order.name then a.notice="Guest wants "..order.name publish(p) return end
   served=true entry.done=true q.Enabled=false orderLabel.Text="Thank you!"
   if not automatic then a.ale=false a.item="" end
@@ -53,8 +74,14 @@ local function customer(index)
  end
  entry.finish=finish pending[index]=entry
  q.Triggered:Connect(function(p) finish(p,false) end)
- local deadline=os.clock()+((ctx.owner and Players:GetPlayerByUserId(ctx.owner) and account(Players:GetPlayerByUserId(ctx.owner)).staff.Bard) and 90 or 60)
- repeat task.wait(.5) until served or os.clock()>=deadline
+ while not served and os.clock()<deadline and root.Parent do
+  local remaining=math.max(0,math.ceil(deadline-os.clock()))
+  orderLabel.Text=personality.." | "..order.name.."\n"..remaining.."s remaining"
+  orderLabel.TextColor3=remaining<=10 and Color3.fromRGB(255,125,100) or Color3.fromRGB(255,220,155)
+  task.wait(.5)
+ end
+ expired=not served
+ if expired then orderLabel.Text="Leaving hungry" else task.wait(1.25) end
  entry.done=true pending[index]=nil
  q:Destroy()
  move(Vector3.new(0,2,seats[index].Z)) move(Vector3.new(0,2,16))
